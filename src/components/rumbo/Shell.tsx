@@ -125,7 +125,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <ShieldCheck size={14} /> Administración
           </Link>
           <div className="sidebar-version">
-            RUMBO TV <span>V.1.0</span>
+            RUMBO TV
           </div>
         </div>
       </aside>
