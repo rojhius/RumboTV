@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## RumboTV architecture
+- Keep public catalog pages in TanStack file routes and shared television UI in `src/components/rumbo`; this preserves SSR and a single navigation shell.
+- Public catalog reads use publishable-key clients with RLS; admin actions verify `has_role` before any privileged work.
+- Run imports through the authenticated managed `/api/public/catalog-sync` callback; new content stays in `import_queue` until reviewed.
+- Store personal libraries in Lovable Cloud under a hashed random visitor capability; browser storage contains only the device capability, not persistent app data.
+- Import HLS dynamically after mount, prefer hls.js in Chromium and native playback in Safari; never proxy or host source videos.
+- Store uploaded subtitles in private Cloud storage and resolve temporary links only for published catalog rows.
+- Keep catalog eligibility and subtitle conversion rules in `src/lib/catalog.ts` with focused tests in `src/test/catalog.test.ts`.

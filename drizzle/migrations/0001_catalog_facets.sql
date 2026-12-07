@@ -1,0 +1,3 @@
+CREATE FUNCTION public.catalog_facets(selected_country text DEFAULT '') RETURNS jsonb LANGUAGE sql STABLE SET search_path=public AS $$ SELECT jsonb_build_object('countries',(SELECT coalesce(jsonb_agg(t),'[]'::jsonb) FROM (SELECT country AS code,count(*) AS count FROM public.channels WHERE NOT hidden GROUP BY country)t),'languages',(SELECT coalesce(jsonb_agg(DISTINCT l),'[]'::jsonb) FROM public.channels c CROSS JOIN LATERAL unnest(c.languages)l WHERE NOT c.hidden AND (selected_country='' OR c.country=selected_country))) $$;
+REVOKE ALL ON FUNCTION public.catalog_facets(text) FROM public;
+GRANT EXECUTE ON FUNCTION public.catalog_facets(text) TO anon,authenticated,service_role;

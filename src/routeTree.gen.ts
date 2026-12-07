@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as HistorialRouteImport } from './routes/historial'
+import { Route as PeliculasRouteImport } from './routes/peliculas'
+import { Route as SeriesRouteImport } from './routes/series'
+import { Route as VerIdRouteImport } from './routes/ver.$id'
+import { Route as ApiPublicCatalogSyncRouteImport } from './routes/api/public/catalog-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritosRoute = FavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistorialRoute = HistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeliculasRoute = PeliculasRouteImport.update({
+  id: '/peliculas',
+  path: '/peliculas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SeriesRoute = SeriesRouteImport.update({
+  id: '/series',
+  path: '/series',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerIdRoute = VerIdRouteImport.update({
+  id: '/ver/$id',
+  path: '/ver/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCatalogSyncRoute = ApiPublicCatalogSyncRouteImport.update({
+  id: '/api/public/catalog-sync',
+  path: '/api/public/catalog-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/favoritos': typeof FavoritosRoute
+  '/historial': typeof HistorialRoute
+  '/peliculas': typeof PeliculasRoute
+  '/series': typeof SeriesRoute
+  '/ver/$id': typeof VerIdRoute
+  '/api/public/catalog-sync': typeof ApiPublicCatalogSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/favoritos': typeof FavoritosRoute
+  '/historial': typeof HistorialRoute
+  '/peliculas': typeof PeliculasRoute
+  '/series': typeof SeriesRoute
+  '/ver/$id': typeof VerIdRoute
+  '/api/public/catalog-sync': typeof ApiPublicCatalogSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/favoritos': typeof FavoritosRoute
+  '/historial': typeof HistorialRoute
+  '/peliculas': typeof PeliculasRoute
+  '/series': typeof SeriesRoute
+  '/ver/$id': typeof VerIdRoute
+  '/api/public/catalog-sync': typeof ApiPublicCatalogSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/favoritos'
+    | '/historial'
+    | '/peliculas'
+    | '/series'
+    | '/ver/$id'
+    | '/api/public/catalog-sync'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/favoritos'
+    | '/historial'
+    | '/peliculas'
+    | '/series'
+    | '/ver/$id'
+    | '/api/public/catalog-sync'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/favoritos'
+    | '/historial'
+    | '/peliculas'
+    | '/series'
+    | '/ver/$id'
+    | '/api/public/catalog-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  FavoritosRoute: typeof FavoritosRoute
+  HistorialRoute: typeof HistorialRoute
+  PeliculasRoute: typeof PeliculasRoute
+  SeriesRoute: typeof SeriesRoute
+  VerIdRoute: typeof VerIdRoute
+  ApiPublicCatalogSyncRoute: typeof ApiPublicCatalogSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favoritos': {
+      id: '/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof FavoritosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/historial': {
+      id: '/historial'
+      path: '/historial'
+      fullPath: '/historial'
+      preLoaderRoute: typeof HistorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/peliculas': {
+      id: '/peliculas'
+      path: '/peliculas'
+      fullPath: '/peliculas'
+      preLoaderRoute: typeof PeliculasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/series': {
+      id: '/series'
+      path: '/series'
+      fullPath: '/series'
+      preLoaderRoute: typeof SeriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ver/$id': {
+      id: '/ver/$id'
+      path: '/ver/$id'
+      fullPath: '/ver/$id'
+      preLoaderRoute: typeof VerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/catalog-sync': {
+      id: '/api/public/catalog-sync'
+      path: '/api/public/catalog-sync'
+      fullPath: '/api/public/catalog-sync'
+      preLoaderRoute: typeof ApiPublicCatalogSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  FavoritosRoute: FavoritosRoute,
+  HistorialRoute: HistorialRoute,
+  PeliculasRoute: PeliculasRoute,
+  SeriesRoute: SeriesRoute,
+  VerIdRoute: VerIdRoute,
+  ApiPublicCatalogSyncRoute: ApiPublicCatalogSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,4 @@
+CREATE POLICY admin_subtitle_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='subtitles' AND public.has_role(auth.uid(),'admin'));
+CREATE POLICY admin_subtitle_select ON storage.objects FOR SELECT TO authenticated USING(bucket_id='subtitles' AND public.has_role(auth.uid(),'admin'));
+CREATE POLICY admin_subtitle_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id='subtitles' AND public.has_role(auth.uid(),'admin'));
+CREATE POLICY admin_subtitle_update ON storage.objects FOR UPDATE TO authenticated USING(bucket_id='subtitles' AND public.has_role(auth.uid(),'admin')) WITH CHECK(bucket_id='subtitles' AND public.has_role(auth.uid(),'admin'));
