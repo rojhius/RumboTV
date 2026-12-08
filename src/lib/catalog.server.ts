@@ -52,13 +52,18 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
   const db = publicClient();
   const { data: countryRows } = await db.from("countries").select("*");
   if (kind !== "tv") {
+    // "cine" junta películas y series. Su filtro de tipo usa "categoria": movies | series.
+    const tipo = kind === "cine" ? filters.categoria : undefined;
     let q = db
       .from("vod_items")
       .select("*,subtitles(*),episodes(*)", { count: "exact" })
-      .eq("kind", kind === "series" ? "series" : "movie")
       .eq("status", "published");
+    if (kind === "cine") {
+      if (tipo === "series") q = q.eq("kind", "series");
+      else if (tipo === "movies") q = q.eq("kind", "movie");
+    } else q = q.eq("kind", kind === "series" ? "series" : "movie");
     if (filters.idioma) q = q.eq("audio", filters.idioma);
-    if (filters.categoria) q = q.eq("category", filters.categoria);
+    if (filters.categoria && kind !== "cine") q = q.eq("category", filters.categoria);
     const { data, error, count } = await q
       .order("created_at", { ascending: false })
       .range(offset, offset + 23);
@@ -85,9 +90,25 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
       items = items.filter((x) => x.subtitles.some((s) => s.language === "spa"));
     if (filters.subtitulos === "audio")
       items = items.filter((x) => x.languages.some((l) => ["spa", "cat"].includes(l)));
+    // Canales gratuitos en castellano que emiten cine o series todo el día (solo en la primera página).
+    let channels24: Media[] = [];
+    if (kind === "cine" && offset === 0) {
+      const { data: live, error: liveError } = await db
+        .from("channels")
+        .select("*,streams(*)")
+        .eq("hidden", false)
+        .contains("languages", ["spa"])
+        .overlaps("categories", tipo ? [tipo] : ["movies", "series"])
+        .order("report_count")
+        .order("rank")
+        .order("name")
+        .limit(200);
+      if (liveError) throw liveError;
+      channels24 = (live ?? []).filter((c) => c.streams?.length).map(channelMedia);
+    }
     return {
       items: await resolveSubtitles(items),
-      featured: [],
+      featured: channels24,
       total: filters.subtitulos ? items.length : (count ?? 0),
       countries: [],
       languages: ["spa", "cat", "eng", "zxx"].map((code) => ({ code, name: languageName(code) })),

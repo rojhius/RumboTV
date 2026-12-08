@@ -73,7 +73,7 @@ function Watch() {
   };
   return (
     <main className="watch-page">
-      <Link to={item.live ? "/" : "/peliculas"} search={filters} className="back-link">
+      <Link to={item.live ? "/" : "/cine"} search={filters} className="back-link">
         <ArrowLeft size={14} /> {item.live ? "Volver a los canales" : "Volver al catálogo"}
       </Link>
       <div className="watch-layout">

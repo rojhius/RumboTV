@@ -1,18 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { catalogQuery } from "@/lib/catalog.queries";
-import { validateFilters, pageHead } from "@/lib/catalog";
-import { CatalogPage, CatalogSkeleton, CatalogError } from "@/components/rumbo/Catalog";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+// Películas y Series ahora viven juntas en /cine. Se mantiene la dirección antigua para no romper enlaces.
 export const Route = createFileRoute("/peliculas")({
-  validateSearch: validateFilters,
-  loaderDeps: ({ search }) => ({ filters: search }),
-  loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(catalogQuery("movie", deps.filters)),
-  head: () => pageHead("Películas libres"),
-  pendingComponent: CatalogSkeleton,
-  errorComponent: CatalogError,
-  notFoundComponent: CatalogError,
-  component: Movies,
+  beforeLoad: () => {
+    throw redirect({ to: "/cine", search: { categoria: "movies" }, statusCode: 301 });
+  },
 });
-function Movies() {
-  return <CatalogPage kind="movie" filters={Route.useSearch()} />;
-}
