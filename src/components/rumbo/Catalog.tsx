@@ -21,7 +21,7 @@ import { getLibraryMedia } from "@/lib/library.functions";
 import { categories, flag, type Filters, type Media } from "@/lib/catalog";
 import { MediaCard } from "./MediaCard";
 import { useLibrary } from "./Library";
-type Kind = "tv" | "movie" | "series" | "favorites" | "history";
+type Kind = "tv" | "cine" | "movie" | "series" | "favorites" | "history";
 export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filters }) {
   const apiKind = kind === "favorites" || kind === "history" ? "tv" : kind;
   const { data } = useSuspenseQuery(catalogQuery(apiKind, filters));
@@ -43,17 +43,16 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
     enabled: libraryPage && library.ready && !!library.token,
   });
   const route =
-    kind === "movie"
-      ? "/peliculas"
-      : kind === "series"
-        ? "/series"
-        : kind === "favorites"
-          ? "/favoritos"
-          : kind === "history"
-            ? "/historial"
-            : "/";
+    kind === "movie" || kind === "series" || kind === "cine"
+      ? "/cine"
+      : kind === "favorites"
+        ? "/favoritos"
+        : kind === "history"
+          ? "/historial"
+          : "/";
   const title = {
     tv: "Canales TV",
+    cine: "Cine y series",
     movie: "Películas",
     series: "Series",
     favorites: "Favoritos",
@@ -61,6 +60,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
   }[kind];
   const subtitle = {
     tv: "Sintoniza el mundo. Sin suscripciones, siempre en abierto.",
+    cine: "Canales gratuitos que emiten cine y series todo el día, y obras libres para ver cuando quieras.",
     movie: "Historias con licencia libre. El cine también es de todos.",
     series: "Episodios libres, con audio o subtítulos en castellano.",
     favorites: "Tus canales y películas, siempre a mano.",
@@ -163,6 +163,27 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
       )}
       {!libraryPage && (
         <section className="filter-panel" aria-label="Filtros de contenido">
+          {kind === "cine" && (
+            <div className="filter-row">
+              <span className="filter-label">Tipo</span>
+              <div className="chip-scroll">
+                {[
+                  { value: "", label: "Todo" },
+                  { value: "movies", label: "Cine" },
+                  { value: "series", label: "Series" },
+                ].map((t) => (
+                  <Link
+                    key={t.value}
+                    to={route}
+                    search={chip("categoria", t.value)}
+                    className={`filter-chip ${(filters.categoria ?? "") === t.value ? "selected" : ""}`}
+                  >
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
           {kind === "tv" && (
             <div className="filter-row">
               <span className="filter-label">
@@ -214,28 +235,30 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
               ))}
             </div>
           </div>
-          <div className="filter-row">
-            <span className="filter-label">Categoría</span>
-            <div className="chip-scroll">
-              <Link
-                to={route}
-                search={chip("categoria", "")}
-                className={`filter-chip ${!filters.categoria ? "selected" : ""}`}
-              >
-                Todas
-              </Link>
-              {categories.map((c) => (
+          {kind !== "cine" && (
+            <div className="filter-row">
+              <span className="filter-label">Categoría</span>
+              <div className="chip-scroll">
                 <Link
-                  key={c.code}
                   to={route}
-                  search={chip("categoria", c.code)}
-                  className={`filter-chip ${filters.categoria === c.code ? "selected" : ""}`}
+                  search={chip("categoria", "")}
+                  className={`filter-chip ${!filters.categoria ? "selected" : ""}`}
                 >
-                  {c.name}
+                  Todas
                 </Link>
-              ))}
+                {categories.map((c) => (
+                  <Link
+                    key={c.code}
+                    to={route}
+                    search={chip("categoria", c.code)}
+                    className={`filter-chip ${filters.categoria === c.code ? "selected" : ""}`}
+                  >
+                    {c.name}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           {kind !== "tv" && (
             <div className="filter-row">
               <span className="filter-label">Subtítulos</span>
@@ -259,16 +282,41 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
           )}
         </section>
       )}
+      {kind === "cine" && data.featured.length > 0 && (
+        <section className="featured-section" aria-label="Canales de cine y series">
+          <div className="section-heading">
+            <h2>
+              <Radio size={17} /> En emisión ahora
+            </h2>
+            <span>{data.featured.length} CANALES 24 H EN CASTELLANO</span>
+          </div>
+          <div className="media-grid">
+            {data.featured.map((item) => (
+              <MediaCard key={item.id} item={item} />
+            ))}
+          </div>
+        </section>
+      )}
+      {kind === "cine" && (
+        <div className="section-heading">
+          <h2>
+            <Film size={17} /> Para ver cuando quieras
+          </h2>
+          <span>OBRAS LIBRES</span>
+        </div>
+      )}
       <div className="results-bar">
         <div>
           <span className="result-number">{libraryPage ? items.length : data.total}</span>{" "}
           {kind === "tv"
             ? "canales disponibles"
-            : kind === "favorites"
-              ? "favoritos"
-              : kind === "history"
-                ? "contenidos vistos"
-                : "resultados"}
+            : kind === "cine"
+              ? "películas y series libres"
+              : kind === "favorites"
+                ? "favoritos"
+                : kind === "history"
+                  ? "contenidos vistos"
+                  : "resultados"}
           {filterCount > 0 && (
             <Link to={route} search={{}} className="clear-filters">
               <X size={12} /> Limpiar filtros
@@ -380,7 +428,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
         </>
       ) : (
         <div className="empty-state">
-          {kind === "series" ? (
+          {kind === "series" || kind === "cine" ? (
             <Clapperboard size={38} />
           ) : kind === "movie" ? (
             <Film size={38} />
@@ -392,26 +440,30 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
             <Globe2 size={38} />
           )}
           <h2>
-            {kind === "series"
-              ? "Las buenas series necesitan una buena traducción."
-              : kind === "movie"
-                ? "El catálogo está en revisión."
-                : kind === "favorites"
-                  ? "Tu próxima emisión favorita está ahí fuera."
-                  : kind === "history"
-                    ? "Todavía no has sintonizado ningún canal."
-                    : "No hay canales con estos filtros."}
+            {kind === "cine"
+              ? "Nada libre con estos filtros, de momento."
+              : kind === "series"
+                ? "Las buenas series necesitan una buena traducción."
+                : kind === "movie"
+                  ? "El catálogo está en revisión."
+                  : kind === "favorites"
+                    ? "Tu próxima emisión favorita está ahí fuera."
+                    : kind === "history"
+                      ? "Todavía no has sintonizado ningún canal."
+                      : "No hay canales con estos filtros."}
           </h2>
           <p>
-            {kind === "series"
-              ? "Estamos buscando series libres con subtítulos en castellano. Vuelve pronto."
-              : kind === "movie"
-                ? "Estamos comprobando las licencias de las primeras películas. Solo publicamos obras verificadas."
-                : kind === "favorites"
-                  ? "Pulsa el corazón de una tarjeta para guardarla aquí."
-                  : kind === "history"
-                    ? "Los canales y las películas que veas aparecerán aquí."
-                    : "Prueba otro país, idioma o categoría."}
+            {kind === "cine"
+              ? "Arriba tienes los canales que emiten cine y series ahora mismo."
+              : kind === "series"
+                ? "Estamos buscando series libres con subtítulos en castellano. Vuelve pronto."
+                : kind === "movie"
+                  ? "Estamos comprobando las licencias de las primeras películas. Solo publicamos obras verificadas."
+                  : kind === "favorites"
+                    ? "Pulsa el corazón de una tarjeta para guardarla aquí."
+                    : kind === "history"
+                      ? "Los canales y las películas que veas aparecerán aquí."
+                      : "Prueba otro país, idioma o categoría."}
           </p>
           <Link to="/" search={{}} className="secondary-button">
             {filterCount ? "Limpiar filtros" : "Explorar canales"} <ArrowRight size={15} />

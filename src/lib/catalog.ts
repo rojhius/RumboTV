@@ -109,6 +109,24 @@ export function normalizeName(s: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 }
+// Servidores que retransmiten canales de pago (HBO, Disney, AXN…) sin permiso de sus dueños.
+// No son emisiones en abierto: sus señales nunca se cargan y los canales que solo dependen de
+// ellos se ocultan.
+export const unofficialHosts = [
+  "rundle.tv",
+  "tvzamora.com",
+  "onnethn.com",
+  "nxplay.com.br",
+  "boldmss.com",
+];
+export function unofficialStream(url: string) {
+  try {
+    const host = new URL(url).hostname;
+    return unofficialHosts.some((h) => host === h || host.endsWith("." + h));
+  } catch {
+    return true;
+  }
+}
 export function allowedChannel(
   c: { id: string; is_nsfw?: boolean; categories?: string[] },
   blocked: Set<string>,

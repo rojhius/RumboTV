@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   allowedChannel,
   regionalLanguage,
+  unofficialStream,
   canPublish,
   srtToVtt,
   spanishSubtitle,
@@ -84,4 +85,14 @@ describe("Reglas del catálogo de RumboTV", () => {
     }));
   it("normaliza nombres para eliminar duplicados", () =>
     expect(normalizeName("À Punt")).toBe(normalizeName("A Punt")));
+});
+describe("retransmisiones no autorizadas", () => {
+  it("descarta servidores que reemiten canales de pago", () => {
+    expect(unofficialStream("https://rundle.tv/proxy5.php?src=https://x.cfd/a.m3u8")).toBe(true);
+    expect(unofficialStream("https://cdnbarinas.tvzamora.com/axn/index.m3u8")).toBe(true);
+  });
+  it("mantiene las emisiones oficiales", () => {
+    expect(unofficialStream("https://jmp2.uk/plu-5dcde437229eff00091b6c30.m3u8")).toBe(false);
+    expect(unofficialStream("https://rtvelivestream.rtve.es/la1.m3u8")).toBe(false);
+  });
 });

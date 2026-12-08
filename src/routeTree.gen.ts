@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CineRouteImport } from './routes/cine'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as HistorialRouteImport } from './routes/historial'
 import { Route as PeliculasRouteImport } from './routes/peliculas'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CineRoute = CineRouteImport.update({
+  id: '/cine',
+  path: '/cine',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritosRoute = FavoritosRouteImport.update({
@@ -62,6 +68,7 @@ const ApiPublicCatalogSyncRoute = ApiPublicCatalogSyncRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cine': typeof CineRoute
   '/favoritos': typeof FavoritosRoute
   '/historial': typeof HistorialRoute
   '/peliculas': typeof PeliculasRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cine': typeof CineRoute
   '/favoritos': typeof FavoritosRoute
   '/historial': typeof HistorialRoute
   '/peliculas': typeof PeliculasRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cine': typeof CineRoute
   '/favoritos': typeof FavoritosRoute
   '/historial': typeof HistorialRoute
   '/peliculas': typeof PeliculasRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/cine'
     | '/favoritos'
     | '/historial'
     | '/peliculas'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/cine'
     | '/favoritos'
     | '/historial'
     | '/peliculas'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/cine'
     | '/favoritos'
     | '/historial'
     | '/peliculas'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CineRoute: typeof CineRoute
   FavoritosRoute: typeof FavoritosRoute
   HistorialRoute: typeof HistorialRoute
   PeliculasRoute: typeof PeliculasRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cine': {
+      id: '/cine'
+      path: '/cine'
+      fullPath: '/cine'
+      preLoaderRoute: typeof CineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favoritos': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CineRoute: CineRoute,
   FavoritosRoute: FavoritosRoute,
   HistorialRoute: HistorialRoute,
   PeliculasRoute: PeliculasRoute,

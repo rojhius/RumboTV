@@ -1,7 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Tv,
-  Film,
   Clapperboard,
   Heart,
   History,
@@ -20,14 +19,11 @@ import { useLibrary } from "./Library";
 import headerLogo from "@/assets/rumbo-logo-header.png";
 import fullLogo from "@/assets/rumbo-logo.png";
 export function Logo() {
-  return (
-    <img className="uploaded-logo" src={headerLogo} width="152" height="26" alt="RumboTV" />
-  );
+  return <img className="uploaded-logo" src={headerLogo} width="152" height="26" alt="RumboTV" />;
 }
 const sections = [
   { to: "/", label: "Canales TV", icon: Tv },
-  { to: "/peliculas", label: "Películas", icon: Film },
-  { to: "/series", label: "Series", icon: Clapperboard },
+  { to: "/cine", label: "Cine y series", icon: Clapperboard },
 ] as const;
 const libraries = [
   { to: "/favoritos", label: "Favoritos", icon: Heart },
@@ -124,9 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Link className="admin-link" to="/admin">
             <ShieldCheck size={14} /> Administración
           </Link>
-          <div className="sidebar-version">
-            RUMBO TV
-          </div>
+          <div className="sidebar-version">RUMBO TV</div>
         </div>
       </aside>
       {menu && (
