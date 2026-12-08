@@ -18,6 +18,7 @@ import {
   Star,
   AlertCircle,
   ChevronRight,
+  Download,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -115,6 +116,14 @@ function Admin() {
   const importMutation = useMutation({
     mutationFn: importFn,
     onSuccess: (r) => {
+      if (r && typeof r === "object" && "published" in r) {
+        const s = r as { channels: number; spain: number; published: number; queued: number };
+        setNotice(
+          `Catálogo base cargado: ${s.channels} canales del mundo, ${s.spain} de TDTChannels, ${s.published} películas y series publicadas y ${s.queued} pendientes de revisión.`,
+        );
+        refresh();
+        return;
+      }
       setNotice("Actualización terminada. Revisa las propuestas en la cola.");
       refresh();
     },
@@ -451,6 +460,13 @@ function Admin() {
           {tab === "sources" && (
             <>
               <div className="source-update-actions">
+                <button
+                  className="secondary-button"
+                  disabled={importMutation.isPending}
+                  onClick={() => importMutation.mutate({ data: { kind: "seed" } })}
+                >
+                  <Download size={15} /> Cargar catálogo base
+                </button>
                 <button
                   className="secondary-button"
                   disabled={importMutation.isPending}
