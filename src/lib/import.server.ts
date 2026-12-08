@@ -112,6 +112,7 @@ export async function syncChannels(discover = false) {
     if (
       !s.channel ||
       !s.url.startsWith("https://") ||
+      s.url.length > 2000 ||
       s.referrer ||
       s.user_agent ||
       !s.url.includes(".m3u8")
@@ -236,7 +237,7 @@ export async function syncChannels(discover = false) {
         }
         if (blocked.has(channel.id)) continue;
         const list = sourceStreams.get(channel.id) ?? [];
-        if (!list.some((s) => s.url === e.url))
+        if (e.url.length <= 2000 && !list.some((s) => s.url === e.url))
           list.push({ url: e.url, quality: "Auto", priority: 0, source: source.name });
         sourceStreams.set(channel.id, list);
         count++;

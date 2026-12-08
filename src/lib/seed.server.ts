@@ -88,7 +88,7 @@ async function seedChannelSlice(list: SeedChannel[]) {
     const rows = batch
       .flatMap((c) =>
         c.streams
-          .filter((st) => st.url.startsWith("https://"))
+          .filter((st) => st.url.startsWith("https://") && st.url.length <= 2000)
           .map((st) => ({ ...st, channel_id: c.id })),
       )
       .filter((r) => {
@@ -131,7 +131,9 @@ async function seedTdtChannels() {
         .map((ch) => ({
           ch,
           urls: ch.options
-            .filter((o) => o.format === "m3u8" && o.url.startsWith("https://"))
+            .filter(
+              (o) => o.format === "m3u8" && o.url.startsWith("https://") && o.url.length <= 2000,
+            )
             .map((o) => o.url),
           ambit: a.name,
         }))
