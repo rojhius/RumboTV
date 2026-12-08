@@ -27,6 +27,7 @@ import {
   enrollAdmin,
   queueAction,
   updateChannel,
+  updateVod,
   sourceAction,
   manualImport,
   addContent,
@@ -101,6 +102,19 @@ function Admin() {
   const channelMutation = useMutation({
     mutationFn: channelFn,
     onSuccess: refresh,
+    onError: (e) => setNotice(e.message),
+  });
+  const vodFn = useServerFn(updateVod);
+  const vodMutation = useMutation({
+    mutationFn: vodFn,
+    onSuccess: (_r, v) => {
+      setNotice(
+        v.data.status === "retired"
+          ? "Retirado del catálogo. Ya no lo ve nadie."
+          : "Publicado de nuevo en el catálogo.",
+      );
+      refresh();
+    },
     onError: (e) => setNotice(e.message),
   });
   const sourceFn = useServerFn(sourceAction);
@@ -288,6 +302,7 @@ function Admin() {
     { id: "add", label: "Añadir contenido", icon: Plus },
     { id: "sources", label: "Fuentes", icon: Globe2 },
     { id: "channels", label: "Canales", icon: Radio },
+    { id: "vod", label: "Películas y series", icon: Film },
     { id: "reports", label: "Avisos", icon: AlertCircle },
   ];
   return (
@@ -401,6 +416,52 @@ function Admin() {
                 </button>
               </div>
             </>
+          )}
+          {tab === "vod" && (
+            <div className="admin-table">
+              <div className="admin-table-heading">
+                <h2>Películas y series publicadas</h2>
+                <span>
+                  {data.data?.vod.filter((v) => v.status === "published").length} publicadas
+                </span>
+              </div>
+              {data.data?.vod.map((v) => (
+                <div className="channel-row" key={v.id}>
+                  <div>
+                    <strong style={v.status === "retired" ? { opacity: 0.5 } : undefined}>
+                      {v.title}
+                    </strong>
+                    <small>
+                      {v.kind === "series" ? "Serie" : "Película"} · {languageName(v.audio)} ·{" "}
+                      {v.source}
+                      {v.status === "retired" ? " · Retirado" : ""}
+                    </small>
+                  </div>
+                  <button
+                    className="secondary-button"
+                    disabled={vodMutation.isPending}
+                    onClick={() =>
+                      vodMutation.mutate({
+                        data: {
+                          id: v.id,
+                          status: v.status === "retired" ? "published" : "retired",
+                        },
+                      })
+                    }
+                  >
+                    {v.status === "retired" ? (
+                      <>
+                        <Eye size={15} /> Volver a publicar
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff size={15} /> Retirar
+                      </>
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
           {tab === "channels" && (
             <div className="admin-table">

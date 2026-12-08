@@ -23,7 +23,7 @@ export const adminData = createServerFn({ method: "GET" })
       _role: "admin",
     });
     if (!role) throw new Error("Acceso restringido");
-    const [queue, sources, channels, reports] = await Promise.all([
+    const [queue, sources, channels, reports, vod] = await Promise.all([
       context.supabase
         .from("import_queue")
         .select("*", { count: "exact" })
@@ -37,6 +37,12 @@ export const adminData = createServerFn({ method: "GET" })
         .select("*,channels(name)")
         .order("created_at", { ascending: false })
         .limit(100),
+      context.supabase
+        .from("vod_items")
+        .select("id,title,kind,audio,license,source,status,created_at")
+        .in("status", ["published", "retired"])
+        .order("created_at", { ascending: false })
+        .limit(500),
     ]);
     const counts: Record<string, number> = {};
     for (const state of ["pending", "missing_subtitle", "rejected"]) {
@@ -46,12 +52,14 @@ export const adminData = createServerFn({ method: "GET" })
         .eq("status", state);
       counts[state] = count ?? 0;
     }
-    for (const result of [queue, sources, channels, reports]) if (result.error) throw result.error;
+    for (const result of [queue, sources, channels, reports, vod])
+      if (result.error) throw result.error;
     return {
       queue: queue.data ?? [],
       sources: sources.data ?? [],
       channels: channels.data ?? [],
       reports: reports.data ?? [],
+      vod: vod.data ?? [],
       counts,
       total: queue.count ?? 0,
     };
@@ -113,6 +121,24 @@ export const updateChannel = createServerFn({ method: "POST" })
       ...(data.language ? { languages: [data.language] } : {}),
     };
     const { error } = await context.supabase.from("channels").update(patch).eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+// Retira una película o serie del catálogo público (o la vuelve a publicar). No borra nada:
+// "retired" deja de ser visible para los visitantes por la política de lectura de vod_items.
+export const updateVod = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid(), status: z.enum(["published", "retired"]) }))
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!role) throw new Error("Acceso restringido");
+    const { error } = await context.supabase
+      .from("vod_items")
+      .update({ status: data.status })
+      .eq("id", data.id);
     if (error) throw error;
     return { ok: true };
   });
