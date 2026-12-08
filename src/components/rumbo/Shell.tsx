@@ -17,11 +17,11 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useLibrary } from "./Library";
-import headerLogo from "@/assets/rumbo-logo-header.png.asset.json";
-import fullLogo from "@/assets/rumbo-logo.png.asset.json";
+import headerLogo from "@/assets/rumbo-logo-header.png";
+import fullLogo from "@/assets/rumbo-logo.png";
 export function Logo() {
   return (
-    <img className="uploaded-logo" src={headerLogo.url} width="152" height="26" alt="RumboTV" />
+    <img className="uploaded-logo" src={headerLogo} width="152" height="26" alt="RumboTV" />
   );
 }
 const sections = [
@@ -175,7 +175,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </button>
             <img
               className="about-logo"
-              src={fullLogo.url}
+              src={fullLogo}
               alt="Logo de RumboTV"
               width="770"
               height="540"
