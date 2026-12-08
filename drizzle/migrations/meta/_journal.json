@@ -29,6 +29,13 @@
       "when": 1796686325194,
       "tag": "0003_subtitle_admin_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796689354547,
+      "tag": "0004_restrict_languages_read",
+      "breakpoints": true
     }
   ]
 }
