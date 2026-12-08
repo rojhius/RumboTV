@@ -1,6 +1,12 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
-import { countryName, normalizeName, regionalLanguage, spanishSubtitle } from "./catalog";
+import {
+  countryName,
+  normalizeName,
+  regionalLanguage,
+  spanishSubtitle,
+  unofficialStream,
+} from "./catalog";
 import { safeSourceFetch } from "./import.server";
 import vodSeed from "../../seed/vod.json";
 
@@ -49,7 +55,30 @@ async function loadChannelSeed() {
   return (await import("../../seed/channels.json")).default as unknown as {
     channels: SeedChannel[];
     countries: SeedCountry[];
+    hidden?: string[];
   };
+}
+
+// Oculta los canales que solo llegaban por retransmisiones no autorizadas y borra esas señales.
+async function hideUnofficial(ids: string[]) {
+  for (const group of chunk(ids, 100)) {
+    const { error } = await db.from("channels").update({ hidden: true }).in("id", group);
+    if (error) throw error;
+  }
+  const { data: rows, error } = await db
+    .from("streams")
+    .select("id,url")
+    .or(
+      ["rundle.tv", "tvzamora.com", "onnethn.com", "nxplay.com.br", "boldmss.com"]
+        .map((h) => `url.ilike.*${h}*`)
+        .join(","),
+    );
+  if (error) throw error;
+  const bad = (rows ?? []).filter((r) => unofficialStream(r.url)).map((r) => r.id);
+  for (const group of chunk(bad, 100)) {
+    const { error: delError } = await db.from("streams").delete().in("id", group);
+    if (delError) throw delError;
+  }
 }
 
 async function seedCountries(countries: SeedCountry[]) {
@@ -88,7 +117,10 @@ async function seedChannelSlice(list: SeedChannel[]) {
     const rows = batch
       .flatMap((c) =>
         c.streams
-          .filter((st) => st.url.startsWith("https://") && st.url.length <= 2000)
+          .filter(
+            (st) =>
+              st.url.startsWith("https://") && st.url.length <= 2000 && !unofficialStream(st.url),
+          )
           .map((st) => ({ ...st, channel_id: c.id })),
       )
       .filter((r) => {
@@ -346,7 +378,10 @@ async function seedStep(step: number) {
   const channelSteps = Math.ceil(seed.channels.length / CHANNEL_SLICE);
   const total = channelSteps + 4;
   if (step < channelSteps) {
-    if (step === 0) await seedCountries(seed.countries);
+    if (step === 0) {
+      await seedCountries(seed.countries);
+      await hideUnofficial(seed.hidden ?? []);
+    }
     const from = step * CHANNEL_SLICE;
     const done = await seedChannelSlice(seed.channels.slice(from, from + CHANNEL_SLICE));
     return {

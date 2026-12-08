@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Catalog, Filters, Media } from "./catalog";
-import { countryName, languageName } from "./catalog";
+import { countryName, languageName, unofficialStream } from "./catalog";
 import { resolveSubtitles } from "./subtitles.server";
 export function publicClient() {
   // Lovable injects SUPABASE_* at runtime; other hosts (e.g. Vercel) only have the
@@ -104,7 +104,13 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
         .order("name")
         .limit(200);
       if (liveError) throw liveError;
-      channels24 = (live ?? []).filter((c) => c.streams?.length).map(channelMedia);
+      channels24 = (live ?? [])
+        .map((c) => ({
+          ...c,
+          streams: (c.streams ?? []).filter((st) => !unofficialStream(st.url)),
+        }))
+        .filter((c) => c.streams.length)
+        .map(channelMedia);
     }
     return {
       items: await resolveSubtitles(items),
