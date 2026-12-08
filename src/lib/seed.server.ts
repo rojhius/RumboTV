@@ -67,31 +67,23 @@ async function seedCountries(countries: SeedCountry[]) {
 
 // Carga una porción de canales. Se hace por partes porque el servidor corta las tareas largas.
 async function seedChannelSlice(list: SeedChannel[]) {
-  for (const batch of chunk(list, 500)) {
-    // No se toca "featured", "rank" ni "hidden" de canales que ya existan.
-    const { data: existing } = await db
-      .from("channels")
-      .select("id")
-      .in(
-        "id",
-        batch.map((c) => c.id),
-      );
-    const known = new Set((existing ?? []).map((c) => c.id));
-    const fresh = batch.filter((c) => !known.has(c.id));
-    if (fresh.length) {
-      const { error } = await db.from("channels").insert(
-        fresh.map((c) => ({
-          id: c.id,
-          name: c.name,
-          country: c.country,
-          languages: c.languages,
-          categories: c.categories,
-          logo: c.logo || null,
-          rank: c.country === "ES" ? 100 : 1000,
-        })),
-      );
-      if (error) throw error;
-    }
+  for (const batch of chunk(list, 250)) {
+    // "ignoreDuplicates": los canales que ya existen no se tocan (se conservan "featured", "rank"
+    // y "hidden"). Así no hace falta consultar antes qué ids existen: esa consulta con cientos de
+    // ids generaba direcciones demasiado largas y el servidor la rechazaba.
+    const { error } = await db.from("channels").upsert(
+      batch.map((c) => ({
+        id: c.id,
+        name: c.name,
+        country: c.country,
+        languages: c.languages,
+        categories: c.categories,
+        logo: c.logo || null,
+        rank: c.country === "ES" ? 100 : 1000,
+      })),
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+    if (error) throw error;
     const seen = new Set<string>();
     const rows = batch
       .flatMap((c) =>
@@ -154,31 +146,25 @@ async function seedTdtChannels() {
       const ids = batch.map(
         ({ ch }) => byName.get(normalizeName(ch.name)) ?? "tdt-" + normalizeName(ch.name) + ".es",
       );
-      const { data: existing } = await db.from("channels").select("id").in("id", ids);
-      const known = new Set((existing ?? []).map((c) => c.id));
-      const fresh = batch
-        .map((x, i) => ({ ...x, id: ids[i] as string }))
-        .filter((x) => !known.has(x.id));
-      if (fresh.length) {
-        const { error } = await db.from("channels").insert(
-          fresh.map(({ ch, id, ambit }) => ({
-            id,
-            name: ch.name,
-            country: "ES",
-            languages: [regionalLanguage(ch.name)],
-            categories: /deport/i.test(ambit)
-              ? ["sports"]
-              : /infantil/i.test(ambit)
-                ? ["kids"]
-                : /informat|noticia/i.test(ambit)
-                  ? ["news"]
-                  : ["general"],
-            logo: ch.logo || null,
-            rank: 50,
-          })),
-        );
-        if (error) throw error;
-      }
+      const { error } = await db.from("channels").upsert(
+        batch.map(({ ch, ambit }, i) => ({
+          id: ids[i] as string,
+          name: ch.name,
+          country: "ES",
+          languages: [regionalLanguage(ch.name)],
+          categories: /deport/i.test(ambit)
+            ? ["sports"]
+            : /infantil/i.test(ambit)
+              ? ["kids"]
+              : /informat|noticia/i.test(ambit)
+                ? ["news"]
+                : ["general"],
+          logo: ch.logo || null,
+          rank: 50,
+        })),
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+      if (error) throw error;
       const { error: streamError } = await db.from("streams").upsert(
         batch.flatMap(({ urls }, i) =>
           urls.slice(0, 3).map((url, p) => ({
@@ -341,6 +327,19 @@ export async function seedVod(phase: "publish" | "series" | "review") {
 
 // Carga por pasos: el panel llama una y otra vez con el siguiente paso hasta que "next" es null.
 export async function runSeedStep(step: number) {
+  try {
+    return await seedStep(step);
+  } catch (error) {
+    // Los errores de la base de datos no son instancias de Error: se convierten para que el
+    // panel muestre el motivo real.
+    const e = error as { message?: string; details?: string };
+    throw new Error(
+      `Paso ${step + 1}: ${e?.message ?? String(error)}${e?.details ? " (" + e.details + ")" : ""}`,
+    );
+  }
+}
+
+async function seedStep(step: number) {
   const seed = await loadChannelSeed();
   const channelSteps = Math.ceil(seed.channels.length / CHANNEL_SLICE);
   const total = channelSteps + 4;
