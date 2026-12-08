@@ -94,12 +94,20 @@ export function validateFilters(s: Record<string, unknown>): Filters {
   }
   return out;
 }
-export function regionalLanguage(name: string): string {
+export function regionalLanguage(name: string, region = ""): string {
   const n = normalizeName(name);
+  const r = normalizeName(region);
   if (["tv3", "324", "sx3", "33", "esport3", "ib3", "beteve"].some((x) => n === x)) return "cat";
   if (n === "apunt") return "val";
   if (n === "tvg" || n === "tvg2" || n === "televisiondegalicia") return "glg";
   if (n === "etb1" || n === "etb3") return "eus";
+  // Marcas de las televisiones públicas en lengua cooficial (3Cat, TVG Xabarín, ETB On…).
+  if (/^(3cat|super3|la2cat|24hcatalunya)/.test(n)) return "cat";
+  if (/^apunt/.test(n)) return "val";
+  if (/^tvg(?!2$)/.test(n) || /^galiciatv/.test(n)) return "glg";
+  if (/^(etb1|etb3|hamaika|guka|goierri|oizmendi|urola|durangaldeko|xaloa)/.test(n)) return "eus";
+  // TDTChannels agrupa los canales locales por comunidad: en Cataluña y Baleares emiten en catalán.
+  if (/catalu|balear/.test(r)) return "cat";
   return "spa";
 }
 export function normalizeName(s: string) {
