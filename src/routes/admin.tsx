@@ -116,19 +116,36 @@ function Admin() {
   const importMutation = useMutation({
     mutationFn: importFn,
     onSuccess: (r) => {
-      if (r && typeof r === "object" && "published" in r) {
-        const s = r as { channels: number; spain: number; published: number; queued: number };
-        setNotice(
-          `Catálogo base cargado: ${s.channels} canales del mundo, ${s.spain} de TDTChannels, ${s.published} películas y series publicadas y ${s.queued} pendientes de revisión.`,
-        );
-        refresh();
-        return;
-      }
       setNotice("Actualización terminada. Revisa las propuestas en la cola.");
       refresh();
     },
     onError: (e) => setNotice(e.message),
   });
+  // El catálogo base se carga por pasos para no superar el tiempo máximo del servidor.
+  const [seeding, setSeeding] = useState(false);
+  async function loadSeed() {
+    setSeeding(true);
+    let step: number | null = 0;
+    try {
+      while (step !== null) {
+        const r = (await importFn({ data: { kind: "seed", step } })) as {
+          next: number | null;
+          total: number;
+          message: string;
+        };
+        setNotice(r.next === null ? r.message : `Paso ${step + 1} de ${r.total}. ${r.message}`);
+        step = r.next;
+      }
+      refresh();
+    } catch (e) {
+      setNotice(
+        (e instanceof Error ? e.message : "No se ha podido cargar el catálogo.") +
+          ` Pulsa de nuevo «Cargar catálogo base» para continuar; lo ya cargado no se duplica.`,
+      );
+    } finally {
+      setSeeding(false);
+    }
+  }
   const addFn = useServerFn(addContent);
   const addMutation = useMutation({
     mutationFn: addFn,
@@ -462,10 +479,10 @@ function Admin() {
               <div className="source-update-actions">
                 <button
                   className="secondary-button"
-                  disabled={importMutation.isPending}
-                  onClick={() => importMutation.mutate({ data: { kind: "seed" } })}
+                  disabled={importMutation.isPending || seeding}
+                  onClick={() => void loadSeed()}
                 >
-                  <Download size={15} /> Cargar catálogo base
+                  <Download size={15} /> {seeding ? "Cargando catálogo…" : "Cargar catálogo base"}
                 </button>
                 <button
                   className="secondary-button"
