@@ -43,27 +43,31 @@ const chunk = <T>(list: T[], size: number) =>
 const countryLabel = (code: string, fallback: string) =>
   code === "UK" ? "Reino Unido" : countryName(code) !== code ? countryName(code) : fallback;
 
-export async function seedChannels() {
-  const seed = (await import("../../seed/channels.json")).default as unknown as {
+const CHANNEL_SLICE = 1500;
+
+async function loadChannelSeed() {
+  return (await import("../../seed/channels.json")).default as unknown as {
     channels: SeedChannel[];
     countries: SeedCountry[];
   };
+}
 
-  for (const batch of chunk(seed.countries, 500)) {
-    const { error } = await db.from("countries").upsert(
-      batch.map((c) => ({
-        code: c.code,
-        name: countryLabel(c.code, c.name_en),
-        flag: c.flag,
-        continent: c.continent,
-      })),
-      { onConflict: "code" },
-    );
-    if (error) throw error;
-  }
+async function seedCountries(countries: SeedCountry[]) {
+  const { error } = await db.from("countries").upsert(
+    countries.map((c) => ({
+      code: c.code,
+      name: countryLabel(c.code, c.name_en),
+      flag: c.flag,
+      continent: c.continent,
+    })),
+    { onConflict: "code" },
+  );
+  if (error) throw error;
+}
 
-  let channels = 0;
-  for (const batch of chunk(seed.channels, 500)) {
+// Carga una porción de canales. Se hace por partes porque el servidor corta las tareas largas.
+async function seedChannelSlice(list: SeedChannel[]) {
+  for (const batch of chunk(list, 500)) {
     // No se toca "featured", "rank" ni "hidden" de canales que ya existan.
     const { data: existing } = await db
       .from("channels")
@@ -88,19 +92,25 @@ export async function seedChannels() {
       );
       if (error) throw error;
     }
-    const { error: streamError } = await db.from("streams").upsert(
-      batch.flatMap((c) =>
+    const seen = new Set<string>();
+    const rows = batch
+      .flatMap((c) =>
         c.streams
-          .filter((s) => s.url.startsWith("https://"))
-          .map((s) => ({ ...s, channel_id: c.id })),
-      ),
-      { onConflict: "channel_id,url", ignoreDuplicates: true },
-    );
+          .filter((st) => st.url.startsWith("https://"))
+          .map((st) => ({ ...st, channel_id: c.id })),
+      )
+      .filter((r) => {
+        const key = r.channel_id + "|" + r.url;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    const { error: streamError } = await db
+      .from("streams")
+      .upsert(rows, { onConflict: "channel_id,url", ignoreDuplicates: true });
     if (streamError) throw streamError;
-    channels += batch.length;
   }
-  const spain = await seedTdtChannels();
-  return { channels, spain };
+  return list.length;
 }
 
 // TDTChannels (España, autonómicas y lenguas cooficiales). Se lee en directo porque cambia a menudo.
@@ -225,12 +235,14 @@ async function archiveFiles(identifier: string) {
   return { video: video ? archiveUrl(identifier, video.name) : null, subtitles };
 }
 
-export async function seedVod() {
+export async function seedVod(phase: "publish" | "series" | "review") {
   const seed = vodSeed as { publish: SeedVod[]; review: SeedVod[] };
   let published = 0,
     queued = 0;
   const failed: string[] = [];
-  for (const item of seed.publish) {
+  for (const item of seed.publish.filter((i) =>
+    phase === "series" ? i.kind === "series" : phase === "publish" && i.kind !== "series",
+  )) {
     try {
       const kind = item.kind === "series" ? "series" : "movie";
       const first = kind === "series" ? item.episodes?.[0]?.identifier : item.identifier;
@@ -289,7 +301,7 @@ export async function seedVod() {
       failed.push(item.title);
     }
   }
-  for (const item of seed.review) {
+  for (const item of phase === "review" ? seed.review : []) {
     try {
       const files = await archiveFiles(item.identifier);
       if (!files.video) throw new Error("sin vídeo");
@@ -327,8 +339,51 @@ export async function seedVod() {
   return { published, queued, failed };
 }
 
-export async function runSeed() {
-  const channels = await seedChannels();
-  const vod = await seedVod();
-  return { ...channels, ...vod };
+// Carga por pasos: el panel llama una y otra vez con el siguiente paso hasta que "next" es null.
+export async function runSeedStep(step: number) {
+  const seed = await loadChannelSeed();
+  const channelSteps = Math.ceil(seed.channels.length / CHANNEL_SLICE);
+  const total = channelSteps + 4;
+  if (step < channelSteps) {
+    if (step === 0) await seedCountries(seed.countries);
+    const from = step * CHANNEL_SLICE;
+    const done = await seedChannelSlice(seed.channels.slice(from, from + CHANNEL_SLICE));
+    return {
+      next: step + 1,
+      total,
+      message: `Canales del mundo: ${Math.min(from + done, seed.channels.length)} de ${seed.channels.length}…`,
+    };
+  }
+  if (step === channelSteps) {
+    const spain = await seedTdtChannels();
+    return {
+      next: step + 1,
+      total,
+      message: `Canales de TDTChannels (España): ${spain}. Ahora, películas y series…`,
+    };
+  }
+  if (step === channelSteps + 1) {
+    const r = await seedVod("publish");
+    return {
+      next: step + 1,
+      total,
+      message: `Películas publicadas: ${r.published}.${r.failed.length ? " Sin vídeo: " + r.failed.join(", ") + "." : ""}`,
+      published: r.published,
+    };
+  }
+  if (step === channelSteps + 2) {
+    const r = await seedVod("series");
+    return {
+      next: step + 1,
+      total,
+      message: `Series publicadas: ${r.published}.${r.failed.length ? " Sin vídeo: " + r.failed.join(", ") + "." : ""}`,
+    };
+  }
+  const r = await seedVod("review");
+  return {
+    next: null,
+    total,
+    message: `Catálogo base cargado. ${seed.channels.length} canales del mundo y ${r.queued} títulos pendientes de revisión en la cola.`,
+    queued: r.queued,
+  };
 }
