@@ -61,6 +61,7 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
     if (kind === "cine") {
       if (tipo === "series") q = q.eq("kind", "series");
       else if (tipo === "movies") q = q.eq("kind", "movie");
+      else if (tipo === "animation") q = q.eq("category", "animation");
     } else q = q.eq("kind", kind === "series" ? "series" : "movie");
     if (filters.idioma) q = q.eq("audio", filters.idioma);
     if (filters.categoria && kind !== "cine") q = q.eq("category", filters.categoria);
@@ -98,11 +99,11 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
         .select("*,streams(*)")
         .eq("hidden", false)
         .contains("languages", ["spa"])
-        .overlaps("categories", tipo ? [tipo] : ["movies", "series"])
+        .overlaps("categories", tipo ? [tipo] : ["movies", "series", "animation"])
         .order("report_count")
         .order("rank")
         .order("name")
-        .limit(200);
+        .limit(300);
       if (liveError) throw liveError;
       channels24 = (live ?? [])
         .map((c) => ({

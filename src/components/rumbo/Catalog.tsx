@@ -60,7 +60,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
   }[kind];
   const subtitle = {
     tv: "Sintoniza el mundo. Sin suscripciones, siempre en abierto.",
-    cine: "Canales gratuitos que emiten cine y series todo el día, y obras libres para ver cuando quieras.",
+    cine: "Canales gratuitos que emiten cine, series y anime todo el día, y obras libres para ver cuando quieras.",
     movie: "Historias con licencia libre. El cine también es de todos.",
     series: "Episodios libres, con audio o subtítulos en castellano.",
     favorites: "Tus canales y películas, siempre a mano.",
@@ -171,6 +171,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
                   { value: "", label: "Todo" },
                   { value: "movies", label: "Cine" },
                   { value: "series", label: "Series" },
+                  { value: "animation", label: "Animación y anime" },
                 ].map((t) => (
                   <Link
                     key={t.value}
