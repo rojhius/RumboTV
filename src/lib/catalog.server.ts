@@ -4,8 +4,13 @@ import type { Catalog, Filters, Media } from "./catalog";
 import { countryName, languageName } from "./catalog";
 import { resolveSubtitles } from "./subtitles.server";
 export function publicClient() {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+  // Lovable injects SUPABASE_* at runtime; other hosts (e.g. Vercel) only have the
+  // public VITE_* values that Vite inlines at build time, so fall back to those.
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
+  const url = process.env["SUPABASE_URL"] || import.meta.env["VITE_SUPABASE_URL"];
+  if (!url || !key) throw new Error("Missing SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY");
+  return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) => {
