@@ -153,7 +153,7 @@ async function seedTdtChannels() {
           id: ids[i] as string,
           name: ch.name,
           country: "ES",
-          languages: [regionalLanguage(ch.name)],
+          languages: [regionalLanguage(ch.name, ambit)],
           categories: /deport/i.test(ambit)
             ? ["sports"]
             : /infantil/i.test(ambit)
@@ -167,6 +167,20 @@ async function seedTdtChannels() {
         { onConflict: "id", ignoreDuplicates: true },
       );
       if (error) throw error;
+      // Corrige el idioma de los canales ya existentes cuando TDTChannels indica lengua cooficial.
+      const byLanguage = new Map<string, string[]>();
+      batch.forEach(({ ch, ambit }, i) => {
+        const lang = regionalLanguage(ch.name, ambit);
+        if (lang !== "spa")
+          byLanguage.set(lang, [...(byLanguage.get(lang) ?? []), ids[i] as string]);
+      });
+      for (const [lang, langIds] of byLanguage) {
+        const { error: langError } = await db
+          .from("channels")
+          .update({ languages: [lang] })
+          .in("id", langIds);
+        if (langError) throw langError;
+      }
       const { error: streamError } = await db.from("streams").upsert(
         batch.flatMap(({ urls }, i) =>
           urls.slice(0, 3).map((url, p) => ({

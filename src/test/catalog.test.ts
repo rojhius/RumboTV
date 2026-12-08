@@ -57,6 +57,17 @@ describe("Reglas del catálogo de RumboTV", () => {
     ["ETB3", "eus"],
     ["ETB2", "spa"],
   ])("asigna el idioma de %s", (name, language) => expect(regionalLanguage(name)).toBe(language));
+  it.each([
+    ["3Cat Anime", "", "cat"],
+    ["La 2Cat", "", "cat"],
+    ["TVG Xabarin", "", "glg"],
+    ["Hamaika TV", "", "eus"],
+    ["Lleida TV", "Cataluña", "cat"],
+    ["TeleVigo", "Galicia", "spa"],
+    ["7TV Sevilla", "Andalucía", "spa"],
+  ])("asigna el idioma de %s (%s)", (name, region, language) =>
+    expect(regionalLanguage(name, region)).toBe(language),
+  );
   it("una serie inglesa sin subtítulos castellanos no se publica", () =>
     expect(canPublish("series", "eng", "CC BY", false)).toBe(false));
   it("una serie inglesa con subtítulos castellanos puede revisarse", () =>
