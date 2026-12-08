@@ -7,12 +7,10 @@ import vodSeed from "../../seed/vod.json";
 // Catálogo base de RumboTV.
 // - Canales: generados desde iptv-org (+ Free-TV) con scripts fuera de la app y guardados en
 //   seed/channels.json. Solo señales HTTPS .m3u8 sin cabeceras especiales, sin blocklist ni adultos.
-//   El fichero es grande, así que se descarga del propio repositorio en lugar de empaquetarlo.
+//   Se carga bajo demanda (import dinámico) para no pesar en el resto de peticiones.
 // - Películas y series: lista revisada a mano en seed/vod.json. "publish" se publica directamente
 //   (licencia CC o dominio público mundial verificada); "review" va a la cola de revisión porque
 //   solo consta como dominio público en EE. UU.
-const CHANNELS_URL = "https://raw.githubusercontent.com/rojhius/RumboTV/main/seed/channels.json";
-
 type SeedChannel = {
   id: string;
   name: string;
@@ -46,8 +44,10 @@ const countryLabel = (code: string, fallback: string) =>
   code === "UK" ? "Reino Unido" : countryName(code) !== code ? countryName(code) : fallback;
 
 export async function seedChannels() {
-  const res = await safeSourceFetch(CHANNELS_URL);
-  const seed = (await res.json()) as { channels: SeedChannel[]; countries: SeedCountry[] };
+  const seed = (await import("../../seed/channels.json")).default as unknown as {
+    channels: SeedChannel[];
+    countries: SeedCountry[];
+  };
 
   for (const batch of chunk(seed.countries, 500)) {
     const { error } = await db.from("countries").upsert(
