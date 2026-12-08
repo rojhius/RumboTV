@@ -1,0 +1,373 @@
+{
+ "publish": [
+  {
+   "identifier": "el-cosmonauta-2013",
+   "title": "El Cosmonauta",
+   "year": 2013,
+   "audio": "spa",
+   "category": "movies",
+   "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+   "author": "Nicolás Alcalá · Riot Cinema Collective",
+   "description": "Ciencia ficción española financiada por crowdfunding y estrenada con licencia Creative Commons. Un cosmonauta soviético perdido y la mujer que escucha su voz desde la Tierra."
+  },
+  {
+   "identifier": "Dreceres",
+   "title": "Dreceres",
+   "year": null,
+   "audio": "spa",
+   "category": "documentary",
+   "license": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+   "author": "Cooperativa Integral Catalana",
+   "description": "Documental sobre la Cooperativa Integral Catalana y otras formas de vivir y organizarse."
+  },
+  {
+   "identifier": "Star_Wreck_In_the_Pirkinning_VOScastellano",
+   "title": "Star Wreck: In the Pirkinning (VOSE)",
+   "year": 2005,
+   "audio": "vose",
+   "category": "movies",
+   "license": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+   "author": "Energia Productions",
+   "description": "Parodia finlandesa de ciencia ficción publicada con licencia Creative Commons. Versión original con subtítulos en castellano incrustados."
+  },
+  {
+   "identifier": "elephants_dream_voscastellano",
+   "title": "Elephants Dream (VOSE)",
+   "year": 2006,
+   "audio": "vose",
+   "category": "animation",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "author": "Blender Foundation · Orange Open Movie Project",
+   "description": "El primer cortometraje de animación abierto de la Blender Foundation. Subtítulos en castellano incrustados."
+  },
+  {
+   "identifier": "Sintel",
+   "title": "Sintel",
+   "year": 2010,
+   "audio": "zxx",
+   "category": "animation",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "author": "Blender Foundation · durian.blender.org",
+   "description": "Una joven busca a su dragón por un mundo hostil. Cortometraje abierto de la Blender Foundation, casi sin diálogos."
+  },
+  {
+   "identifier": "BigBuckBunny_124",
+   "title": "Big Buck Bunny",
+   "year": 2008,
+   "audio": "zxx",
+   "category": "animation",
+   "license": "https://creativecommons.org/licenses/by/3.0/",
+   "author": "Blender Foundation · peach.blender.org",
+   "description": "Un conejo gigante y bonachón se venga de tres roedores abusones. Sin diálogos."
+  },
+  {
+   "identifier": "ElHotelElectrico",
+   "title": "El hotel eléctrico",
+   "year": 1908,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Segundo de Chomón",
+   "description": "Obra maestra del cine mudo español: un hotel donde todo funciona solo gracias a la electricidad. Pionera en la animación fotograma a fotograma."
+  },
+  {
+   "identifier": "ExcursionDanLaLune",
+   "title": "Excursión a la Luna",
+   "year": 1908,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Segundo de Chomón",
+   "description": "La versión de Chomón del viaje a la Luna, llena de trucajes y color a mano."
+  },
+  {
+   "identifier": "AncreSegundoDeChomonViajeAJupiter",
+   "title": "Viaje a Júpiter",
+   "year": 1909,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "Segundo de Chomón",
+   "description": "Un rey sueña que sube por una escalera hasta Júpiter. Fantasía muda con trucajes."
+  },
+  {
+   "identifier": "rumbotv-chomon-cortos",
+   "title": "Segundo de Chomón: la magia del cine mudo",
+   "kind": "series",
+   "year": 1902,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "Segundo de Chomón",
+   "description": "Colección de cortometrajes del pionero aragonés Segundo de Chomón (1871-1929), maestro de los trucajes y el color a mano. Obras en dominio público.",
+   "episodes": [
+    {
+     "identifier": "LeSpectreRouge",
+     "title": "El espectro rojo (1907)"
+    },
+    {
+     "identifier": "LaMaisonEnsorcele",
+     "title": "La casa embrujada (1907)"
+    },
+    {
+     "identifier": "LePetitPoucet_733",
+     "title": "Pulgarcito (1909)"
+    },
+    {
+     "identifier": "LesOeufsDePaques",
+     "title": "Los huevos de Pascua (1907)"
+    },
+    {
+     "identifier": "LcrinDuRaja",
+     "title": "El cofre del rajá (1906)"
+    },
+    {
+     "identifier": "LesLunatiques",
+     "title": "Los lunáticos (1908)"
+    },
+    {
+     "identifier": "LesKirikiAcrobatesJaponais",
+     "title": "Los Kiriki, acróbatas japoneses (1907)"
+    },
+    {
+     "identifier": "LeVoleurInvisible",
+     "title": "El ladrón invisible (1909)"
+    },
+    {
+     "identifier": "LesPapillonsJaponais",
+     "title": "Las mariposas japonesas (1908)"
+    },
+    {
+     "identifier": "LantiqueTolde",
+     "title": "La antigua Toledo (1912)"
+    },
+    {
+     "identifier": "LirisFantastique",
+     "title": "El iris fantástico (1912)"
+    },
+    {
+     "identifier": "CrationDeLaSerpentine",
+     "title": "Creación de la serpentina (1908)"
+    },
+    {
+     "identifier": "SymphonieBizarre",
+     "title": "Sinfonía extraña (1909)"
+    },
+    {
+     "identifier": "LtangEnchant",
+     "title": "El estanque encantado (1907)"
+    },
+    {
+     "identifier": "SatanSamuse",
+     "title": "Satán se divierte (1907)"
+    },
+    {
+     "identifier": "LeSorcierArabe",
+     "title": "El brujo árabe (1906)"
+    },
+    {
+     "identifier": "LeSculpteurExpress",
+     "title": "El escultor exprés (1907)"
+    },
+    {
+     "identifier": "UneExcursionIncohrente",
+     "title": "Una excursión incoherente (1909)"
+    },
+    {
+     "identifier": "LesTulipes",
+     "title": "Los tulipanes (1907)"
+    },
+    {
+     "identifier": "LaBelleAuBoisDormant_519",
+     "title": "La bella durmiente (1908)"
+    },
+    {
+     "identifier": "MagicBricks",
+     "title": "Ladrillos mágicos (1908)"
+    },
+    {
+     "identifier": "LeMiroirMagique",
+     "title": "El espejo mágico (1908)"
+    },
+    {
+     "identifier": "LaraigneeDor",
+     "title": "La araña de oro (1909)"
+    },
+    {
+     "identifier": "EnAvantLaMusique",
+     "title": "¡Adelante la música! (1907)"
+    },
+    {
+     "identifier": "Burgos",
+     "title": "Burgos (1911)"
+    },
+    {
+     "identifier": "LaFeePrintemps",
+     "title": "El hada primavera (1902)"
+    },
+    {
+     "identifier": "LeRoiDesDollars",
+     "title": "El rey de los dólares (1905)"
+    },
+    {
+     "identifier": "BarceloneParcAuCrpuscule",
+     "title": "Barcelona, parque al crepúsculo (1904)"
+    },
+    {
+     "identifier": "LaLgendeDuFantome",
+     "title": "La leyenda del fantasma (1908)"
+    },
+    {
+     "identifier": "AhLaBarbe",
+     "title": "¡Ah, la barba! (1905)"
+    },
+    {
+     "identifier": "LaBoiteACigares",
+     "title": "La caja de puros (1907)"
+    }
+   ]
+  }
+ ],
+ "review": [
+  {
+   "identifier": "HorrorExpresswithSpanishSubtitles",
+   "title": "Pánico en el Transiberiano (VOSE)",
+   "year": 1972,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "ScaredToDeathwithSpanishSubtitles",
+   "title": "Scared to Death (VOSE)",
+   "year": 1947,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "ManInTheAtticwithSpanishSubtitles",
+   "title": "Man in the Attic (VOSE)",
+   "year": 1953,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "Dementia13withSpanishSubtitles",
+   "title": "Dementia 13 (VOSE)",
+   "year": 1963,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "NightOfTheLivingDeadwithSpanishSubtitles_595",
+   "title": "La noche de los muertos vivientes (VOSE)",
+   "year": 1968,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "TheLittleShopOfHorrorswithSpanishSubtitles",
+   "title": "La tienda de los horrores (VOSE)",
+   "year": 1960,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "TheTerrorwithSpanishSubtitles",
+   "title": "The Terror (VOSE)",
+   "year": 1963,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "TheMostDangerousGamewithSpanishSubtitles",
+   "title": "El malvado Zaroff (VOSE)",
+   "year": 1932,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "TheTorch",
+   "title": "Del odio nace el amor (VOSE)",
+   "year": 1950,
+   "audio": "vose",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "NightOfTheLivingDeadwithSpanishSubtitles",
+   "title": "El gabinete del doctor Caligari (intertítulos en castellano)",
+   "year": 1920,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "Haxan1922SpanishSubtitles",
+   "title": "Häxan (intertítulos en castellano)",
+   "year": 1922,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "Intolerance-DavidGriffith1916SpanishSubtitles",
+   "title": "Intolerancia (intertítulos en castellano)",
+   "year": 1916,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "Camille1921SpanishSubtitles",
+   "title": "La dama de las camelias (intertítulos en castellano)",
+   "year": 1921,
+   "audio": "silent",
+   "category": "classic",
+   "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "",
+   "description": "Dominio público en Estados Unidos. Comprueba que también lo es en España antes de publicar."
+  },
+  {
+   "identifier": "PioneerOneS01E01",
+   "title": "Pioneer One · Episodio 1",
+   "year": 2010,
+   "audio": "eng",
+   "category": "movies",
+   "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+   "author": "",
+   "description": "Serie de ciencia ficción con licencia Creative Commons. Comprueba si hay subtítulos en castellano."
+  }
+ ]
+}

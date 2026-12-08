@@ -160,13 +160,17 @@ export const sourceAction = createServerFn({ method: "POST" })
   });
 export const manualImport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ kind: z.enum(["channels", "archive", "discovery"]) }))
+  .inputValidator(z.object({ kind: z.enum(["channels", "archive", "discovery", "seed"]) }))
   .handler(async ({ data, context }) => {
     const { data: role } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     });
     if (!role) throw new Error("Acceso restringido");
+    if (data.kind === "seed") {
+      const { runSeed } = await import("./seed.server");
+      return runSeed();
+    }
     const { runImport } = await import("./import.server");
     return runImport(data.kind);
   });

@@ -60,6 +60,9 @@ export const languageName = (code: string) =>
     ara: "Árabe",
     jpn: "Japonés",
     zxx: "Sin diálogos",
+    silent: "Mudo",
+    vose: "V.O. con subtítulos en castellano",
+    fin: "Finés",
     und: "Idioma no especificado",
   })[code] ?? code.toUpperCase();
 export const countryName = (code: string) => {
@@ -126,7 +129,7 @@ export function canPublish(
 ) {
   if (!license.trim()) return false;
   if (kind === "series") return ["spa", "cat", "val"].includes(audio) || spanishSubtitles;
-  return ["spa", "cat", "val", "zxx", "silent"].includes(audio);
+  return ["spa", "cat", "val", "zxx", "silent", "vose"].includes(audio);
 }
 export function srtToVtt(srt: string) {
   return (
