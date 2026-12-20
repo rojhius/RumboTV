@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { History } from "./personal-library";
 import { setResponseHeader } from "@tanstack/react-start/server";
 const historyItem = z.object({
   id: z.string(),
   position: z.number().nonnegative(),
   duration: z.number().nonnegative(),
   watched: z.string(),
+  episodeId: z.string().min(1).max(128).optional(),
 });
 const input = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
@@ -39,12 +41,7 @@ export const libraryAction = createServerFn({ method: "POST" })
     if (error) throw error;
     return {
       favorites: row?.favorites ?? [],
-      history: (row?.history ?? []) as {
-        id: string;
-        position: number;
-        duration: number;
-        watched: string;
-      }[],
+      history: (row?.history ?? []) as History[],
       theme: row?.theme ?? "dark",
     };
   });
@@ -72,17 +69,13 @@ export const getLibraryMedia = createServerFn({ method: "POST" })
     const { createHash } = await import("node:crypto");
     const hash = createHash("sha256").update(data.token).digest("hex");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: library } = await db
+    const { data: library, error } = await db
       .from("visitor_libraries")
       .select("favorites,history")
       .eq("token_hash", hash)
       .maybeSingle();
-    const history = (library?.history ?? []) as {
-      id: string;
-      position: number;
-      duration: number;
-      watched: string;
-    }[];
+    if (error) throw error;
+    const history = (library?.history ?? []) as History[];
     const ids = data.mode === "favorites" ? (library?.favorites ?? []) : history.map((h) => h.id);
     const { readSavedMedia } = await import("./catalog.server");
     return readSavedMedia(ids);

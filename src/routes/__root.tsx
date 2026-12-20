@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LibraryProvider } from "@/components/rumbo/Library";
 import { Shell } from "@/components/rumbo/Shell";
+import { ViewingRoom } from "@/components/rumbo/ViewingRoom";
 
 function NotFoundComponent() {
   return (
@@ -136,9 +137,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <LibraryProvider>
-        <Shell>
-          <Outlet />
-        </Shell>
+        <ViewingRoom>
+          <Shell>
+            <Outlet />
+          </Shell>
+        </ViewingRoom>
       </LibraryProvider>
     </QueryClientProvider>
   );

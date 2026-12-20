@@ -27,6 +27,8 @@ export type Filters = {
   categoria?: string;
   subtitulos?: string;
   orden?: string;
+  buscar?: string;
+  aqui?: string;
 };
 export type Catalog = {
   items: Media[];
@@ -92,6 +94,16 @@ export function validateFilters(s: Record<string, unknown>): Filters {
   for (const key of ["pais", "idioma", "categoria", "subtitulos", "orden"] as const) {
     if (typeof s[key] === "string" && s[key]) out[key] = s[key];
   }
+  if (typeof s["buscar"] === "string") {
+    const term = s["buscar"]
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 100);
+    if (term) out.buscar = term;
+  }
+  if (s["aqui"] === "1") out.aqui = "1";
   return out;
 }
 export function regionalLanguage(name: string): string {

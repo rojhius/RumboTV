@@ -36,6 +36,7 @@ import { pageHead, languageName, countryName } from "@/lib/catalog";
 import { Player } from "@/components/rumbo/Player";
 import { z } from "zod";
 import { SubtitleUpload } from "@/components/rumbo/SubtitleUpload";
+import { ReportsAudit, SourcesAudit } from "@/components/rumbo/AdminAudit";
 export const Route = createFileRoute("/admin")({
   head: () => pageHead("Administración"),
   component: Admin,
@@ -218,9 +219,7 @@ function Admin() {
         <section className="admin-login">
           <ShieldCheck size={30} />
           <div className="eyebrow">ACCESO RESTRINGIDO</div>
-          <h1>
-            La sala de control<span className="heading-dot">.</span>
-          </h1>
+          <h1>La sala de control</h1>
           <p>Solo la cuenta administradora puede revisar y publicar contenido.</p>
           {signedIn ? (
             <>
@@ -310,9 +309,7 @@ function Admin() {
       <div className="page-heading">
         <div>
           <div className="eyebrow">ADMINISTRACIÓN</div>
-          <h1>
-            La sala de control<span className="heading-dot">.</span>
-          </h1>
+          <h1>La sala de control</h1>
           <p>Revisa, organiza y mantén la señal en marcha.</p>
         </div>
         <button className="secondary-button" onClick={() => void signOut()}>
@@ -385,7 +382,7 @@ function Admin() {
                 {!data.data?.queue.some((q) => q.status === queueTab) && (
                   <div className="empty-state">
                     <ListChecks size={36} />
-                    <h2>La cola está al día.</h2>
+                    <h2>La cola está al día</h2>
                     <p>
                       No hay elementos en esta pestaña. Puedes importar nuevas propuestas desde
                       Fuentes.
@@ -572,35 +569,11 @@ function Admin() {
                   Consultando fuentes. La actualización puede tardar unos minutos.
                 </p>
               )}
-              <div className="source-grid">
-                {data.data?.sources.map((s) => (
-                  <article className="source-card" key={s.id}>
-                    <div>
-                      <h3>{s.name}</h3>
-                      <button
-                        className={`source-switch ${s.enabled ? "enabled" : ""}`}
-                        aria-label={`${s.enabled ? "Desactivar" : "Activar"} ${s.name}`}
-                        onClick={() =>
-                          sourceMutation.mutate({ data: { id: s.id, enabled: !s.enabled } })
-                        }
-                      >
-                        {s.enabled ? "Activa" : "Inactiva"}
-                      </button>
-                    </div>
-                    <p className="source-url">{s.url}</p>
-                    <p>{s.note}</p>
-                    <div className="source-stats">
-                      <span>{s.item_count} elementos</span>
-                      <span>{s.error_count} fallos</span>
-                    </div>
-                    <small>
-                      {s.last_updated
-                        ? "Actualizada: " + new Date(s.last_updated).toLocaleString("es-ES")
-                        : "Pendiente de primera actualización"}
-                    </small>
-                  </article>
-                ))}
-              </div>
+              <SourcesAudit
+                sources={data.data?.sources ?? []}
+                busy={sourceMutation.isPending}
+                onToggle={(id, enabled) => sourceMutation.mutate({ data: { id, enabled } })}
+              />
               <form
                 className="admin-form source-form"
                 onSubmit={(e) => {
@@ -663,26 +636,12 @@ function Admin() {
               onSubmit={(values) => addMutation.mutate({ data: values })}
             />
           )}
-          {tab === "reports" && (
-            <div className="admin-table">
-              {data.data?.reports.map((r) => (
-                <div className="channel-row" key={r.id}>
-                  <AlertCircle size={18} />
-                  <div>
-                    <strong>{r.channels?.name ?? r.channel_id}</strong>
-                    <small>{new Date(r.created_at).toLocaleString("es-ES")}</small>
-                  </div>
-                  <span>Aviso de señal</span>
-                </div>
-              ))}
-              {!data.data?.reports.length && (
-                <div className="empty-state">
-                  <Check size={36} />
-                  <h2>No hay avisos de señal.</h2>
-                  <p>Los avisos de los espectadores aparecerán aquí.</p>
-                </div>
-              )}
-            </div>
+          {tab === "reports" && data.data && (
+            <ReportsAudit
+              reports={data.data.reports}
+              referenceMs={data.data.reportsReferenceMs}
+              hasMore={data.data.reportsHasMore}
+            />
           )}
         </>
       )}

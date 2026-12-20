@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +18,8 @@ import {
 import { catalogQuery } from "@/lib/catalog.queries";
 import { getCatalog } from "@/lib/catalog.functions";
 import { getLibraryMedia } from "@/lib/library.functions";
-import { categories, flag, type Filters, type Media } from "@/lib/catalog";
+import { categories, flag, validateFilters, type Filters, type Media } from "@/lib/catalog";
+import { DiscoveryPicker, GuidePanel } from "./CatalogDiscovery";
 import { MediaCard } from "./MediaCard";
 import { useLibrary } from "./Library";
 type Kind = "tv" | "cine" | "movie" | "series" | "favorites" | "history";
@@ -26,6 +27,11 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
   const apiKind = kind === "favorites" || kind === "history" ? "tv" : kind;
   const { data } = useSuspenseQuery(catalogQuery(apiKind, filters));
   const library = useLibrary();
+  const navigate = useNavigate();
+  const [remembered, setRemembered] = useState<Filters | null>(null);
+  const activeRequest = useRef("");
+  const contextKey = JSON.stringify([kind, filters]);
+  activeRequest.current = contextKey;
   const [countriesOpen, setCountriesOpen] = useState(false);
   const [extra, setExtra] = useState<Media[]>([]);
   const [loading, setLoading] = useState(false);
@@ -69,19 +75,52 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
   useEffect(() => {
     setExtra([]);
     setMoreError(false);
-  }, [kind, filters.pais, filters.idioma, filters.categoria, filters.orden, filters.subtitulos]);
+    setLoading(false);
+  }, [contextKey]);
+  const filterStorageKey = `rumbotv:catalog-filters:v1:${kind}`;
+  useEffect(() => {
+    if (libraryPage) return;
+    try {
+      // Only display preferences for this browser tab; never retain search text or library data.
+      const preference = validateFilters({ ...filters, buscar: undefined });
+      const stored = sessionStorage.getItem(filterStorageKey);
+      if (Object.keys(preference).length) {
+        sessionStorage.setItem(filterStorageKey, JSON.stringify(preference));
+        setRemembered(null);
+      } else {
+        const previous = stored ? validateFilters(JSON.parse(stored)) : null;
+        setRemembered(previous && Object.keys(previous).length ? previous : null);
+      }
+    } catch {
+      setRemembered(null);
+    }
+  }, [contextKey, filterStorageKey, libraryPage]);
+  const clearRemembered = () => {
+    try {
+      sessionStorage.removeItem(filterStorageKey);
+    } catch {
+      /* Optional display preference. */
+    }
+    setRemembered(null);
+  };
+  const filterChange = (updated: Filters) => {
+    const cleaned = validateFilters(updated);
+    if (!Object.keys(cleaned).length) clearRemembered();
+    void navigate({ to: route, search: cleaned });
+  };
   const loadMore = async () => {
     if (loading) return;
+    const request = contextKey;
     setLoading(true);
     try {
       const next = await fetchCatalog({
         data: { kind: apiKind, filters, offset: data.items.length + extra.length },
       });
-      setExtra((prev) => [...prev, ...next.items]);
+      if (request === activeRequest.current) setExtra((prev) => [...prev, ...next.items]);
     } catch {
-      setMoreError(true);
+      if (request === activeRequest.current) setMoreError(true);
     } finally {
-      setLoading(false);
+      if (request === activeRequest.current) setLoading(false);
     }
   };
   useEffect(() => {
@@ -100,7 +139,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [data, extra, loading, moreError]);
+  }, [data, extra, loading, moreError, contextKey, libraryPage]);
   const items = libraryPage ? (saved.data ?? []) : [...data.items, ...extra];
   const continuing = libraryPage
     ? items.filter(
@@ -135,10 +174,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
                 ? "TU BIBLIOTECA"
                 : "CULTURA SIN BARRERAS"}
           </div>
-          <h1>
-            {title}
-            <span className="heading-dot">.</span>
-          </h1>
+          <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
         <span className="catalog-status">
@@ -146,6 +182,24 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
           {kind === "tv" ? "Señales en directo" : "Contenido libre"}
         </span>
       </div>
+      {!libraryPage && (
+        <DiscoveryPicker
+          key={kind}
+          live={kind === "tv"}
+          filters={filters}
+          onChange={filterChange}
+        />
+      )}
+      {!libraryPage && remembered && !filterCount && (
+        <div className="results-bar">
+          <button type="button" className="text-button" onClick={() => filterChange(remembered)}>
+            Recuperar últimos filtros
+          </button>
+          <button type="button" className="text-button" onClick={clearRemembered}>
+            Olvidar filtros guardados
+          </button>
+        </div>
+      )}
       {kind === "tv" && !filterCount && data.featured.length > 0 && (
         <section className="featured-section" aria-label="Canales destacados">
           <div className="section-heading">
@@ -283,6 +337,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
           )}
         </section>
       )}
+      {kind === "tv" && <GuidePanel channels={items} filters={filters} />}
       {kind === "cine" && data.featured.length > 0 && (
         <section className="featured-section" aria-label="Canales de cine y series">
           <div className="section-heading">
@@ -319,7 +374,7 @@ export function CatalogPage({ kind, filters = {} }: { kind: Kind; filters?: Filt
                   ? "contenidos vistos"
                   : "resultados"}
           {filterCount > 0 && (
-            <Link to={route} search={{}} className="clear-filters">
+            <Link to={route} search={{}} className="clear-filters" onClick={clearRemembered}>
               <X size={12} /> Limpiar filtros
             </Link>
           )}
@@ -538,7 +593,7 @@ export function CatalogError() {
   return (
     <div className="empty-state">
       <Globe2 size={40} />
-      <h2>No hemos podido cargar el catálogo.</h2>
+      <h2>No hemos podido cargar el catálogo</h2>
       <p>Comprueba tu conexión y vuelve a intentarlo.</p>
       <button className="secondary-button" onClick={() => window.location.reload()}>
         Reintentar

@@ -13,6 +13,8 @@ export const getCatalog = createServerFn({ method: "GET" })
           categoria: z.string().optional(),
           subtitulos: z.string().optional(),
           orden: z.string().optional(),
+          buscar: z.string().max(512).optional(),
+          aqui: z.string().optional(),
         })
         .default({}),
       offset: z.number().int().min(0).default(0),

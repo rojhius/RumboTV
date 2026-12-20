@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { canPublish } from "./catalog";
+import { REPORT_LIMIT } from "./admin-audit";
 export const adminStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -34,9 +35,10 @@ export const adminData = createServerFn({ method: "GET" })
       context.supabase.from("channels").select("*").order("rank").limit(200),
       context.supabase
         .from("stream_reports")
-        .select("*,channels(name)")
+        .select("channel_id,created_at,channels(name)")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .order("id", { ascending: false })
+        .limit(REPORT_LIMIT + 1),
       context.supabase
         .from("vod_items")
         .select("id,title,kind,audio,license,source,status,created_at")
@@ -58,7 +60,9 @@ export const adminData = createServerFn({ method: "GET" })
       queue: queue.data ?? [],
       sources: sources.data ?? [],
       channels: channels.data ?? [],
-      reports: reports.data ?? [],
+      reports: (reports.data ?? []).slice(0, REPORT_LIMIT),
+      reportsHasMore: (reports.data?.length ?? 0) > REPORT_LIMIT,
+      reportsReferenceMs: Date.now(),
       vod: vod.data ?? [],
       counts,
       total: queue.count ?? 0,

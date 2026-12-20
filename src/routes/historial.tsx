@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { catalogQuery } from "@/lib/catalog.queries";
 import { pageHead } from "@/lib/catalog";
-import { CatalogPage, CatalogSkeleton, CatalogError } from "@/components/rumbo/Catalog";
+import { WatchList } from "@/components/rumbo/LibraryViews";
 export const Route = createFileRoute("/historial")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery()),
-  head: () => pageHead("Historial"),
-  pendingComponent: CatalogSkeleton,
-  errorComponent: CatalogError,
-  notFoundComponent: CatalogError,
-  component: () => <CatalogPage kind="history" />,
+  head: () => pageHead("Mi lista"),
+  component: WatchList,
 });

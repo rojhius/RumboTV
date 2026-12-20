@@ -174,7 +174,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               width="770"
               height="540"
             />
-            <h2>La televisión, en abierto.</h2>
+            <h2>La televisión, en abierto</h2>
             <p>
               RumboTV reúne emisiones públicas y obras con licencia libre. Los vídeos se reproducen
               directamente desde las fuentes originales, sin alojarlos ni modificar la señal.

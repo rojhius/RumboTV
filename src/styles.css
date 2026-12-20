@@ -2264,3 +2264,40 @@ kbd {
   font: 11px var(--font-mono);
   color: var(--muted-foreground);
 }
+
+/* The player is mounted once so live television keeps playing while browsing. */
+.rumbo-player-slot {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--player);
+}
+.rumbo-viewing-room.anchored { position: absolute; z-index: 4; }
+.rumbo-viewing-room.docked {
+  position: fixed;
+  z-index: 35;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(390px, calc(100vw - 32px));
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 10px 38px #0006;
+  overflow: clip;
+}
+.rumbo-dock-bar { display: flex; align-items: center; gap: 5px; padding: 2px 6px 2px 12px; }
+.rumbo-dock-bar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.rumbo-dock-bar .icon-button { min-width: 42px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+.rumbo-viewing-room.docked .player-wrapper { border-radius: 0; border: 0; }
+.rumbo-watch-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px; align-items: center; }
+.rumbo-zap-dialog { max-width: min(620px, calc(100vw - 24px)); width: 100%; max-height: min(70dvh, 590px); margin: auto; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); padding: 16px; }
+.rumbo-zap-dialog::backdrop { background: #080d15a0; }
+.rumbo-zap-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rumbo-zap-dialog input { width: 100%; min-height: 44px; margin-block: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); }
+.rumbo-zap-dialog ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); gap: 8px; }
+.rumbo-zap-dialog li button { width: 100%; justify-content: flex-start; min-height: 44px; text-align: left; }
+.rumbo-watch-tools button:focus-visible, .rumbo-zap-dialog :is(button,input):focus-visible, .rumbo-dock-bar :is(button,a):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .rumbo-viewing-room.docked { bottom: calc(70px + env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 30px)); }
+}

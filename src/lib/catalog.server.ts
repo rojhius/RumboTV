@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Catalog, Filters, Media } from "./catalog";
-import { countryName, languageName, unofficialStream } from "./catalog";
+import { countryName, languageName, unofficialHosts, unofficialStream } from "./catalog";
+import { hasInternalCandidate } from "./rumbo-discovery";
 import { resolveSubtitles } from "./subtitles.server";
 export function publicClient() {
   // Lovable injects SUPABASE_* at runtime; other hosts (e.g. Vercel) only have the
@@ -23,6 +24,9 @@ export function publicClient() {
     },
   });
 }
+// Only internal native player formats. The regex is a static DB prefilter, never built from input.
+const blockedHostPattern = unofficialHosts.map((host) => host.replaceAll(".", "\\.")).join("|");
+const internalSourcePattern = String.raw`^https://(?!(?:[a-z0-9-]+\.)*(?:${blockedHostPattern})(?=[:/]))[a-z0-9.-]+(?::[0-9]+)?/[^?#]*\.(?:m3u8|mp4)(?:[?#].*)?$`;
 type ChannelRow = Database["public"]["Tables"]["channels"]["Row"] & {
   streams: Database["public"]["Tables"]["streams"]["Row"][];
 };
@@ -48,6 +52,40 @@ export function channelMedia(c: ChannelRow): Media {
     episodes: [],
   };
 }
+// Keep the public paging contract after eligibility filters instead of filtering just the first page.
+const pageSize = 24;
+async function catalogPage<T>(
+  range: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown; count: number | null }>,
+  offset: number,
+  include?: (row: T) => boolean,
+): Promise<{ rows: T[]; total: number }> {
+  if (!include) {
+    const { data, error, count } = await range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    return { rows: data ?? [], total: count ?? 0 };
+  }
+  const rows: T[] = [];
+  let eligible = 0;
+  let from = 0;
+  const batchSize = 200;
+  while (true) {
+    const { data, error, count } = await range(from, from + batchSize - 1);
+    if (error) throw error;
+    if (!data?.length) break;
+    for (const row of data) {
+      if (!include(row)) continue;
+      if (eligible >= offset && rows.length < pageSize) rows.push(row);
+      eligible++;
+    }
+    from += data.length;
+    if (count != null ? from >= count : data.length < batchSize) break;
+  }
+  return { rows, total: eligible };
+}
+
 export async function readCatalog(kind: string, filters: Filters, offset = 0): Promise<Catalog> {
   const db = publicClient();
   const { data: countryRows } = await db.from("countries").select("*");
@@ -58,6 +96,11 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
       .from("vod_items")
       .select("*,subtitles(*),episodes(*)", { count: "exact" })
       .eq("status", "published");
+    if (filters.buscar) {
+      for (const term of filters.buscar.split(" ")) {
+        q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
+      }
+    }
     if (kind === "cine") {
       if (tipo === "series") q = q.eq("kind", "series");
       else if (tipo === "movies") q = q.eq("kind", "movie");
@@ -65,11 +108,12 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
     } else q = q.eq("kind", kind === "series" ? "series" : "movie");
     if (filters.idioma) q = q.eq("audio", filters.idioma);
     if (filters.categoria && kind !== "cine") q = q.eq("category", filters.categoria);
-    const { data, error, count } = await q
-      .order("created_at", { ascending: false })
-      .range(offset, offset + 23);
-    if (error) throw error;
-    let items: Media[] = (data ?? []).map((v) => ({
+    const toMedia = (
+      v: Database["public"]["Tables"]["vod_items"]["Row"] & {
+        subtitles: Media["subtitles"];
+        episodes: Media["episodes"];
+      },
+    ): Media => ({
       id: v.id,
       title: v.title,
       country: "",
@@ -86,15 +130,32 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
       description: v.description,
       subtitles: v.subtitles,
       episodes: v.episodes,
-    }));
-    if (filters.subtitulos === "es")
-      items = items.filter((x) => x.subtitles.some((s) => s.language === "spa"));
-    if (filters.subtitulos === "audio")
-      items = items.filter((x) => x.languages.some((l) => ["spa", "cat"].includes(l)));
+    });
+    q =
+      filters.orden === "az"
+        ? q.order("title").order("id")
+        : q.order("created_at", { ascending: false }).order("id");
+    const page = await catalogPage(
+      (from, to) => q.range(from, to),
+      offset,
+      filters.aqui || filters.subtitulos
+        ? (v) => {
+            if (
+              filters.subtitulos === "es" &&
+              !v.subtitles.some((entry) => entry.language === "spa")
+            )
+              return false;
+            if (filters.subtitulos === "audio" && !["spa", "cat", "val"].includes(v.audio))
+              return false;
+            return !filters.aqui || hasInternalCandidate(toMedia(v));
+          }
+        : undefined,
+    );
+    const items = page.rows.map(toMedia);
     // Canales gratuitos en castellano que emiten cine o series todo el día (solo en la primera página).
     let channels24: Media[] = [];
     if (kind === "cine" && offset === 0) {
-      const { data: live, error: liveError } = await db
+      let liveQuery = db
         .from("channels")
         .select("*,streams(*)")
         .eq("hidden", false)
@@ -102,8 +163,12 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
         .overlaps("categories", tipo ? [tipo] : ["movies", "series", "animation"])
         .order("report_count")
         .order("rank")
-        .order("name")
-        .limit(300);
+        .order("name");
+      if (filters.idioma) liveQuery = liveQuery.contains("languages", [filters.idioma]);
+      if (filters.buscar)
+        for (const term of filters.buscar.split(" "))
+          liveQuery = liveQuery.ilike("name", `%${term}%`);
+      const { data: live, error: liveError } = await liveQuery.limit(300);
       if (liveError) throw liveError;
       channels24 = (live ?? [])
         .map((c) => ({
@@ -111,23 +176,35 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
           streams: (c.streams ?? []).filter((st) => !unofficialStream(st.url)),
         }))
         .filter((c) => c.streams.length)
-        .map(channelMedia);
+        .map(channelMedia)
+        .filter((m) => !filters.aqui || hasInternalCandidate(m));
     }
     return {
       items: await resolveSubtitles(items),
       featured: channels24,
-      total: filters.subtitulos ? items.length : (count ?? 0),
+      total: page.total,
       countries: [],
       languages: ["spa", "cat", "eng", "zxx"].map((code) => ({ code, name: languageName(code) })),
     };
   }
-  let q = db.from("channels").select("*,streams(*)", { count: "exact" }).eq("hidden", false);
+  const channelSource = db.from("channels");
+  let q = (
+    filters.aqui
+      ? channelSource
+          .select("*,streams!inner(*)", { count: "exact" })
+          .filter("streams.url", "imatch", internalSourcePattern)
+      : channelSource.select("*,streams(*)", { count: "exact" })
+  ).eq("hidden", false);
   if (filters.pais) q = q.eq("country", filters.pais);
   if (filters.idioma) q = q.contains("languages", [filters.idioma]);
   if (filters.categoria) q = q.contains("categories", [filters.categoria]);
-  q = filters.orden === "az" ? q.order("name") : q.order("report_count").order("rank");
-  const { data, error, count } = await q.range(offset, offset + 23);
-  if (error) throw error;
+  if (filters.buscar)
+    for (const term of filters.buscar.split(" ")) q = q.ilike("name", `%${term}%`);
+  q =
+    filters.orden === "az"
+      ? q.order("name").order("id")
+      : q.order("report_count").order("rank").order("id");
+  const page = await catalogPage<ChannelRow>((from, to) => q.range(from, to), offset);
   const { data: stats, error: statsError } = await db.rpc("catalog_facets", {
     selected_country: filters.pais ?? "",
   });
@@ -156,16 +233,21 @@ export async function readCatalog(kind: string, filters: Filters, offset = 0): P
     .order("rank")
     .limit(4);
   return {
-    items: (data ?? []).map(channelMedia),
+    items: page.rows.map(channelMedia).filter((m) => !filters.aqui || hasInternalCandidate(m)),
     featured: (featured ?? []).map(channelMedia),
-    total: count ?? 0,
+    total: page.total,
     countries,
     languages: (facets.languages ?? []).map((code) => ({ code, name: languageName(code) })),
   };
 }
 export async function readMedia(id: string): Promise<Media | null> {
   const db = publicClient();
-  const { data: c } = await db.from("channels").select("*,streams(*)").eq("id", id).maybeSingle();
+  const { data: c } = await db
+    .from("channels")
+    .select("*,streams(*)")
+    .eq("id", id)
+    .eq("hidden", false)
+    .maybeSingle();
   if (c) return channelMedia(c);
   if (!/^[a-f0-9-]{36}$/i.test(id)) return null;
   const { data: v } = await db
