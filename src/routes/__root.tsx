@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LibraryProvider } from "@/components/rumbo/Library";
 import { Shell } from "@/components/rumbo/Shell";
 import { ViewingRoom } from "@/components/rumbo/ViewingRoom";
+import { StartupCover, RUMBO_COVER } from "@/components/rumbo/StartupCover";
 
 function NotFoundComponent() {
   return (
@@ -120,10 +121,12 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
       <head>
+        <link rel="preload" href={RUMBO_COVER} as="image" fetchPriority="high" />
         <HeadContent />
+        <noscript dangerouslySetInnerHTML={{ __html: "<style>.rumbo-startup-cover { display: none !important }</style>" }} />
       </head>
       <body>
-        {children}
+        <StartupCover>{children}</StartupCover>
         <Scripts />
       </body>
     </html>
