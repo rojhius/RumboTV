@@ -87,7 +87,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (!active) return;
         setLoadFailed(true);
-        setError("No se ha podido cargar tu biblioteca.");
+        setReady(true);
+        setError(
+          "La biblioteca no está conectada. Los cambios solo se guardan mientras esta pestaña siga abierta.",
+        );
       });
     return () => {
       active = false;
@@ -101,7 +104,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     const next = { ...stateRef.current, ...patch };
     stateRef.current = next;
     setState(next);
-    if (token)
+    if (token && !loadFailed)
       mutation.mutate({
         data: {
           token,

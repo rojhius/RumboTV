@@ -24,7 +24,10 @@ vi.mock("@tanstack/react-query", () => ({
     isPending: false,
   }),
 }));
-vi.mock("../lib/library.functions", () => ({ getLibraryMedia: vi.fn() }));
+vi.mock("../lib/library.functions", () => ({
+  getLibraryMedia: vi.fn(),
+  getSessionLibraryMedia: vi.fn(),
+}));
 
 import { RemoteLibrary, WatchList, WatchlistButton } from "../components/rumbo/LibraryViews";
 const item = (id: string, title: string, live = false) => ({ id, title, live, episodes: [] });
@@ -94,6 +97,20 @@ describe("library entry points", () => {
     fireEvent.click(screen.getByRole("button", { name: "Borrar historial" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar borrado" }));
     expect(clearHistory).toHaveBeenCalledOnce();
+  });
+  it("keeps the session library visible with a clear warning when cloud storage is unavailable", () => {
+    const retryLoad = vi.fn();
+    mock.library.mockReturnValue({
+      ...mock.library(),
+      loadFailed: true,
+      retryLoad,
+      error: "Cambios solo en esta pestaña",
+    });
+    render(<RemoteLibrary />);
+    expect(screen.getByText("Cambios solo en esta pestaña")).toBeVisible();
+    expect(screen.getByText("Noticias")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar conexión" }));
+    expect(retryLoad).toHaveBeenCalledOnce();
   });
   it("exposes a detail action for on-demand titles only", () => {
     const { container, rerender } = render(<WatchlistButton item={news} />);

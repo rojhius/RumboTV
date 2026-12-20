@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDown, ArrowUp, Bookmark, Clock3, Heart } from "lucide-react";
-import { getLibraryMedia } from "@/lib/library.functions";
+import { getLibraryMedia, getSessionLibraryMedia } from "@/lib/library.functions";
 import { classifyProgress, GROUP_CAP, parseRemoteGroups } from "@/lib/personal-library";
 import type { Media } from "@/lib/catalog";
 import { useLibrary } from "./Library";
@@ -12,12 +12,16 @@ import { MediaCard } from "./MediaCard";
 function useSaved(mode: "favorites" | "history") {
   const library = useLibrary();
   const fetchSaved = useServerFn(getLibraryMedia);
+  const fetchTemporary = useServerFn(getSessionLibraryMedia);
   const knownIds =
     mode === "favorites" ? library.favorites : library.history.map((item) => item.id);
   const query = useQuery({
-    queryKey: ["saved-media", mode, "personal-view", [...knownIds].sort()],
-    queryFn: () => fetchSaved({ data: { token: library.token, mode } }),
-    enabled: library.ready && Boolean(library.token) && knownIds.length > 0,
+    queryKey: ["saved-media", mode, library.loadFailed ? "session" : "cloud", [...knownIds].sort()],
+    queryFn: () =>
+      library.loadFailed
+        ? fetchTemporary({ data: { ids: knownIds.slice(0, 100) } })
+        : fetchSaved({ data: { token: library.token, mode } }),
+    enabled: library.ready && (library.loadFailed || Boolean(library.token)) && knownIds.length > 0,
   });
   const byId = new Map((query.data ?? []).map((item) => [item.id, item]));
   return {
@@ -58,11 +62,12 @@ function LibraryFrame({ kind, children }: { kind: "remote" | "watchlist"; childr
           {library.error}
         </p>
       )}
-      {library.loadFailed ? (
+      {library.loadFailed && (
         <button className="filter-chip" onClick={library.retryLoad}>
-          Reintentar
+          Reintentar conexión
         </button>
-      ) : !library.ready ? (
+      )}
+      {!library.ready ? (
         <p className="inline-notice" role="status">
           Cargando tu biblioteca…
         </p>

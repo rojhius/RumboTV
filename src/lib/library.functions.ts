@@ -80,3 +80,13 @@ export const getLibraryMedia = createServerFn({ method: "POST" })
     const { readSavedMedia } = await import("./catalog.server");
     return readSavedMedia(ids);
   });
+
+// Public catalogue lookup only. Session libraries never send a visitor capability
+// or write their favourites/history when the private store is unavailable.
+export const getSessionLibraryMedia = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ ids: z.array(z.string().max(120)).max(100) }))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { readSavedMedia } = await import("./catalog.server");
+    return readSavedMedia([...new Set(data.ids)]);
+  });

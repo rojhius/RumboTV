@@ -919,7 +919,7 @@ export function Player({
               </button>
             )}
           </div>
-          {item.live && !preview && (
+          {item.live && !preview && !library.loadFailed && library.token && (
             <button
               className="report-button"
               disabled={reportMutation.isPending}
