@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState, useRef, type ReactNode 
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useHydrated } from "@tanstack/react-router";
-import { libraryAction } from "@/lib/library.functions";
+import { importPersonalLibrary, libraryAction } from "@/lib/library.functions";
+import { mergeGroups, type LibraryBackup, type MergeStats } from "@/lib/library-backup";
 import {
   FAVORITE_CAP,
   GROUP_CAP,
@@ -12,6 +13,11 @@ import {
   type RemoteGroup,
 } from "@/lib/personal-library";
 type State = { favorites: string[]; history: History[]; theme: string };
+type ImportStats = MergeStats & {
+  addedGroups: number;
+  skippedGroups: number;
+  skippedGroupItems: number;
+};
 type Library = State & {
   ready: boolean;
   token: string;
@@ -29,6 +35,8 @@ type Library = State & {
   replaceGroups: (groups: RemoteGroup[]) => void;
   toggleTheme: () => void;
   clearHistory: () => void;
+  importing: boolean;
+  importBackup: (backup: LibraryBackup, applyTheme: boolean) => Promise<ImportStats>;
 };
 const Context = createContext<Library | null>(null);
 export function LibraryProvider({ children }: { children: ReactNode }) {
@@ -42,6 +50,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tokenRef = useRef("");
+  const [importing, setImporting] = useState(false);
+  const importingRef = useRef(false);
+  const saveFailedRef = useRef(false);
+  const groupsRef = useRef(groups);
+  groupsRef.current = groups;
   const stateRef = useRef(state);
   stateRef.current = state;
   const action = useServerFn(libraryAction);
@@ -52,12 +65,66 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (data.favorites || data.history)
         void queryClient.invalidateQueries({ queryKey: ["saved-media"] });
     },
-    onError: () => setError("No se han podido guardar tus cambios. Comprueba tu conexión."),
+    onError: () => {
+      saveFailedRef.current = true;
+      setError("No se han podido guardar tus cambios. Comprueba tu conexión.");
+    },
   });
+  const importAction = useServerFn(importPersonalLibrary);
+  const importMutation = useMutation({
+    mutationFn: (args: Parameters<typeof importAction>[0]) => {
+      if (saveFailedRef.current)
+        throw new Error("Antes debes recuperar la conexión de tu biblioteca.");
+      return importAction(args);
+    },
+    // Wait for earlier saves from this tab; ordinary saves are suspended while restoring.
+    scope: { id: "visitor-library" },
+  });
+  const importBackup = async (backup: LibraryBackup, applyTheme: boolean): Promise<ImportStats> => {
+    if (!ready || loadFailed || !tokenRef.current || importingRef.current)
+      throw new Error("Conecta primero tu biblioteca para recuperar la copia.");
+    if (saveFailedRef.current)
+      throw new Error(
+        "Primero descarga una copia de los cambios visibles. Vuelve a abrir RumboTV con conexión y recupera la copia.",
+      );
+    importingRef.current = true;
+    setImporting(true);
+    setError("");
+    try {
+      // Only data fields are sent to the destination's existing private API.
+      // Source file and group names stay on this device.
+      const result = await importMutation.mutateAsync({
+        data: {
+          token: tokenRef.current,
+          state: { favorites: backup.favorites, history: backup.history, theme: backup.theme },
+          applyTheme,
+        },
+      });
+      const restored = result.state;
+      const merged = mergeGroups(groupsRef.current, backup.groups, restored.favorites, () =>
+        crypto.randomUUID(),
+      );
+      stateRef.current = restored;
+      setState(restored);
+      setGroups(merged.groups);
+      void queryClient.invalidateQueries({ queryKey: ["saved-media"] });
+      const { addedGroups, skippedGroups, skippedGroupItems } = merged;
+      return { ...result.stats, addedGroups, skippedGroups, skippedGroupItems };
+    } catch (error) {
+      // Do not display arbitrary backend error bodies or a capability.
+      throw new Error(
+        "No hemos podido confirmar la recuperación. Conserva tu archivo y vuelve a intentar. Tu copia original no se modifica.",
+      );
+    } finally {
+      importingRef.current = false;
+      setImporting(false);
+    }
+  };
   useEffect(() => {
     if (!hydrated) return;
     let active = true;
     setLoadFailed(false);
+    setReady(false);
     setError("");
     let key = tokenRef.current;
     try {
@@ -80,6 +147,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     action({ data: { token: key } })
       .then((s) => {
         if (!active) return;
+        saveFailedRef.current = false;
         stateRef.current = s;
         setState(s);
         setReady(true);
@@ -100,7 +168,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("light", state.theme === "light");
   }, [state.theme]);
   const save = (patch: Partial<State>) => {
-    if (!ready) return;
+    if (!ready || importingRef.current) return;
     const next = { ...stateRef.current, ...patch };
     stateRef.current = next;
     setState(next);
@@ -124,10 +192,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         token,
         error,
         loadFailed,
-        retryLoad: () => setAttempt((n) => n + 1),
+        retryLoad: () => {
+          if (!importingRef.current) setAttempt((n) => n + 1);
+        },
+        importing,
+        importBackup,
         toggleFavorite: (id) => {
           const { favorites } = stateRef.current;
-          if (!ready) return;
+          if (!ready || importingRef.current) return;
           if (favorites.includes(id)) {
             save({ favorites: favorites.filter((x) => x !== id) });
             setGroups((all) =>
@@ -140,12 +212,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           }
         },
         move: (id, offset) => {
+          if (importingRef.current) return;
           const { favorites } = stateRef.current;
           const next = moveFavorite(favorites, id, offset);
           if (next !== favorites) save({ favorites: next });
         },
         groups,
         addGroup: (value) => {
+          if (importingRef.current) return false;
           const name = groupName(value);
           if (
             !name ||
@@ -157,6 +231,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           return true;
         },
         renameGroup: (id, value) => {
+          if (importingRef.current) return false;
           const name = groupName(value);
           if (
             !name ||
@@ -168,9 +243,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           setGroups((all) => all.map((g) => (g.id === id ? { ...g, name } : g)));
           return true;
         },
-        removeGroup: (id) => setGroups((all) => all.filter((g) => g.id !== id)),
+        removeGroup: (id) => {
+          if (!importingRef.current) setGroups((all) => all.filter((g) => g.id !== id));
+        },
         toggleGroupItem: (group, id) => {
-          if (!stateRef.current.favorites.includes(id)) return;
+          if (importingRef.current || !stateRef.current.favorites.includes(id)) return;
           setGroups((all) =>
             all.map((g) =>
               g.id === group
@@ -184,7 +261,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             ),
           );
         },
-        replaceGroups: setGroups,
+        replaceGroups: (next) => {
+          if (!importingRef.current) setGroups(next);
+        },
         remember: (id, position, duration, episodeId) => {
           if (
             !ready ||

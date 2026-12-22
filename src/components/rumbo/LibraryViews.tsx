@@ -7,6 +7,7 @@ import { getLibraryMedia, getSessionLibraryMedia } from "@/lib/library.functions
 import { classifyProgress, GROUP_CAP, parseRemoteGroups } from "@/lib/personal-library";
 import type { Media } from "@/lib/catalog";
 import { useLibrary } from "./Library";
+import { LibraryTransfer } from "./LibraryTransfer";
 import { MediaCard } from "./MediaCard";
 
 function useSaved(mode: "favorites" | "history") {
@@ -72,7 +73,10 @@ function LibraryFrame({ kind, children }: { kind: "remote" | "watchlist"; childr
           Cargando tu biblioteca…
         </p>
       ) : (
-        children
+        <>
+          <LibraryTransfer />
+          {children}
+        </>
       )}
     </main>
   );
