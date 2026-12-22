@@ -3,7 +3,13 @@ import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useHydrated } from "@tanstack/react-router";
 import { importPersonalLibrary, libraryAction } from "@/lib/library.functions";
-import { mergeGroups, type LibraryBackup, type MergeStats } from "@/lib/library-backup";
+import {
+  mergeGroups,
+  mergeLibrary,
+  type LibraryBackup,
+  type MergeStats,
+} from "@/lib/library-backup";
+import { readLocalLibrary, writeLocalLibrary, LOCAL_LIBRARY_KEY } from "@/lib/local-library";
 import {
   FAVORITE_CAP,
   GROUP_CAP,
@@ -12,7 +18,7 @@ import {
   type History,
   type RemoteGroup,
 } from "@/lib/personal-library";
-type State = { favorites: string[]; history: History[]; theme: string };
+type State = { favorites: string[]; history: History[]; theme: "dark" | "light" };
 type ImportStats = MergeStats & {
   addedGroups: number;
   skippedGroups: number;
@@ -24,6 +30,9 @@ type Library = State & {
   error: string;
   loadFailed: boolean;
   retryLoad: () => void;
+  localDurable: boolean;
+  localAvailable: boolean;
+  openLocal: () => void;
   toggleFavorite: (id: string) => void;
   remember: (id: string, position: number, duration: number, episodeId?: string) => void;
   move: (id: string, offset: -1 | 1) => void;
@@ -39,6 +48,11 @@ type Library = State & {
   importBackup: (backup: LibraryBackup, applyTheme: boolean) => Promise<ImportStats>;
 };
 const Context = createContext<Library | null>(null);
+// Access localStorage lazily: its getter itself can throw in a partitioned/sandboxed iframe.
+const browserStore = {
+  getItem: (key: string) => window.localStorage.getItem(key),
+  setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
+};
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
   const [state, setState] = useState<State>({ favorites: [], history: [], theme: "dark" });
@@ -49,6 +63,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [localDurable, setLocalDurable] = useState(false);
+  const [localAvailable, setLocalAvailable] = useState(false);
+  const preferRemote = useRef(false);
+  const localDirty = useRef(false);
+  const localWritable = useRef(false);
   const tokenRef = useRef("");
   const [importing, setImporting] = useState(false);
   const importingRef = useRef(false);
@@ -81,9 +100,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     scope: { id: "visitor-library" },
   });
   const importBackup = async (backup: LibraryBackup, applyTheme: boolean): Promise<ImportStats> => {
-    if (!ready || loadFailed || !tokenRef.current || importingRef.current)
+    if (!ready || importingRef.current || (!loadFailed && !tokenRef.current))
       throw new Error("Conecta primero tu biblioteca para recuperar la copia.");
-    if (saveFailedRef.current)
+    if (loadFailed && !localWritable.current)
+      throw new Error("El navegador no permite guardar esta copia. Conserva el archivo original.");
+    if (!loadFailed && saveFailedRef.current)
       throw new Error(
         "Primero descarga una copia de los cambios visibles. Vuelve a abrir RumboTV con conexión y recupera la copia.",
       );
@@ -91,6 +112,29 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     setImporting(true);
     setError("");
     try {
+      if (loadFailed) {
+        const stored = readLocalLibrary(browserStore, () => crypto.randomUUID());
+        if (stored.kind === "invalid" || stored.kind === "blocked")
+          throw new Error("local unavailable");
+        const base =
+          stored.kind === "valid"
+            ? stored.snapshot
+            : { state: stateRef.current, groups: groupsRef.current };
+        const result = mergeLibrary(base.state, backup, applyTheme);
+        const merged = mergeGroups(base.groups, backup.groups, result.state.favorites, () =>
+          crypto.randomUUID(),
+        );
+        if (!writeLocalLibrary(browserStore, { state: result.state, groups: merged.groups }))
+          throw new Error("local unavailable");
+        localDirty.current = false;
+        setLocalAvailable(true);
+        stateRef.current = result.state;
+        groupsRef.current = merged.groups;
+        setState(result.state);
+        setGroups(merged.groups);
+        const { addedGroups, skippedGroups, skippedGroupItems } = merged;
+        return { ...result.stats, addedGroups, skippedGroups, skippedGroupItems };
+      }
       // Only data fields are sent to the destination's existing private API.
       // Source file and group names stay on this device.
       const result = await importMutation.mutateAsync({
@@ -126,6 +170,40 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     setLoadFailed(false);
     setReady(false);
     setError("");
+    const local = readLocalLibrary(browserStore, () => crypto.randomUUID());
+    const hasLocal = local.kind === "valid";
+    setLocalAvailable(hasLocal);
+    localWritable.current = local.kind === "valid" || local.kind === "empty";
+    localDirty.current = false;
+    const openLocal = () => {
+      const valid = local.kind === "valid";
+      const next = valid
+        ? local.snapshot.state
+        : { favorites: [], history: [], theme: "dark" as const };
+      stateRef.current = next;
+      setState(next);
+      setGroups(valid ? local.snapshot.groups : []);
+      saveFailedRef.current = false;
+      setLoadFailed(true);
+      setReady(true);
+      // A verified write is necessary to promise persistent storage. Do not overwrite corrupt data.
+      const durable =
+        localWritable.current &&
+        (valid || writeLocalLibrary(browserStore, { state: next, groups: [] }));
+      localWritable.current = durable;
+      setLocalDurable(durable);
+      setLocalAvailable(durable || valid);
+      setError(
+        durable
+          ? "Biblioteca de este dispositivo: tus cambios se guardan en este navegador. Reintentar conexión consulta la biblioteca remota sin borrar la local."
+          : "Tu navegador no permite guardar la biblioteca local. Los cambios solo duran hasta cerrar esta pestaña; conserva tu archivo de copia.",
+      );
+    };
+    // Once a local library exists, keep using it unless the visitor explicitly asks to consult the remote one.
+    if (hasLocal && !preferRemote.current) {
+      openLocal();
+      return;
+    }
     let key = tokenRef.current;
     try {
       key ||= localStorage.getItem("rumbo-visitor") ?? "";
@@ -148,17 +226,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       .then((s) => {
         if (!active) return;
         saveFailedRef.current = false;
-        stateRef.current = s;
-        setState(s);
+        stateRef.current = { ...s, theme: s.theme === "light" ? "light" : "dark" };
+        setState(stateRef.current);
+        setGroups([]);
+        setLocalDurable(false);
         setReady(true);
       })
       .catch(() => {
         if (!active) return;
-        setLoadFailed(true);
-        setReady(true);
-        setError(
-          "La biblioteca no está conectada. Los cambios solo se guardan mientras esta pestaña siga abierta.",
-        );
+        preferRemote.current = false;
+        openLocal();
       });
     return () => {
       active = false;
@@ -167,8 +244,38 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("light", state.theme === "light");
   }, [state.theme]);
+  useEffect(() => {
+    if (!ready || !loadFailed || !localDirty.current || !localWritable.current) return;
+    localDirty.current = false;
+    if (!writeLocalLibrary(browserStore, { state, groups })) {
+      localWritable.current = false;
+      setLocalDurable(false);
+      setError(
+        "No se pudo guardar en este navegador. Descarga una copia antes de cerrar esta pestaña.",
+      );
+    }
+  }, [ready, loadFailed, state, groups]);
+  useEffect(() => {
+    if (!loadFailed) return;
+    const listener = (event: StorageEvent) => {
+      if (event.key !== LOCAL_LIBRARY_KEY || importingRef.current) return;
+      const local = readLocalLibrary(browserStore, () => crypto.randomUUID());
+      if (local.kind !== "valid") return;
+      localDirty.current = false;
+      stateRef.current = local.snapshot.state;
+      groupsRef.current = local.snapshot.groups;
+      setState(local.snapshot.state);
+      setGroups(local.snapshot.groups);
+    };
+    window.addEventListener("storage", listener);
+    return () => window.removeEventListener("storage", listener);
+  }, [loadFailed]);
+  const markLocal = () => {
+    if (loadFailed) localDirty.current = true;
+  };
   const save = (patch: Partial<State>) => {
     if (!ready || importingRef.current) return;
+    markLocal();
     const next = { ...stateRef.current, ...patch };
     stateRef.current = next;
     setState(next);
@@ -192,8 +299,19 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         token,
         error,
         loadFailed,
+        localDurable,
+        localAvailable,
+        openLocal: () => {
+          if (!importingRef.current) {
+            preferRemote.current = false;
+            setAttempt((n) => n + 1);
+          }
+        },
         retryLoad: () => {
-          if (!importingRef.current) setAttempt((n) => n + 1);
+          if (!importingRef.current) {
+            preferRemote.current = true;
+            setAttempt((n) => n + 1);
+          }
         },
         importing,
         importBackup,
@@ -227,6 +345,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             groups.some((g) => g.name.toLocaleLowerCase("es") === name.toLocaleLowerCase("es"))
           )
             return false;
+          markLocal();
           setGroups((all) => [...all, { id: crypto.randomUUID(), name, items: [] }]);
           return true;
         },
@@ -240,14 +359,19 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             )
           )
             return false;
+          markLocal();
           setGroups((all) => all.map((g) => (g.id === id ? { ...g, name } : g)));
           return true;
         },
         removeGroup: (id) => {
-          if (!importingRef.current) setGroups((all) => all.filter((g) => g.id !== id));
+          if (!importingRef.current) {
+            markLocal();
+            setGroups((all) => all.filter((g) => g.id !== id));
+          }
         },
         toggleGroupItem: (group, id) => {
           if (importingRef.current || !stateRef.current.favorites.includes(id)) return;
+          markLocal();
           setGroups((all) =>
             all.map((g) =>
               g.id === group
@@ -262,7 +386,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           );
         },
         replaceGroups: (next) => {
-          if (!importingRef.current) setGroups(next);
+          if (!importingRef.current) {
+            markLocal();
+            setGroups(next);
+          }
         },
         remember: (id, position, duration, episodeId) => {
           if (

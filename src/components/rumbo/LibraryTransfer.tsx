@@ -63,7 +63,7 @@ export function LibraryTransfer() {
     }
   };
   const recover = async () => {
-    if (!backup || busy || library.loadFailed) return;
+    if (!backup || busy || (library.loadFailed && !library.localDurable)) return;
     try {
       const stats = await library.importBackup(backup, applyTheme);
       const skipped = [
@@ -88,16 +88,17 @@ export function LibraryTransfer() {
     <details className="featured-section mb-4">
       <summary className="filter-chip cursor-pointer">Copia de mi biblioteca</summary>
       <p className="inline-notice">
-        Guarda tus favoritos, historial, progreso, grupos abiertos y tema para recuperarlos en otro
-        navegador o dirección de RumboTV. No incluye contraseñas ni claves de acceso. La copia
-        contiene información personal: no la compartas. Si accedes desde otra web que contiene
-        RumboTV, el navegador puede aislar su almacenamiento; conserva el archivo hasta comprobar
-        que tu biblioteca permanece al volver a abrirla.
+        Guarda tus favoritos, historial, progreso, grupos y tema para recuperarlos en otro navegador
+        o dirección de RumboTV. No incluye contraseñas ni claves de acceso. La copia contiene
+        información personal: no la compartas. Si accedes desde otra web que contiene RumboTV, el
+        navegador puede aislar su almacenamiento; conserva el archivo hasta comprobar que tu
+        biblioteca permanece al volver a abrirla.
       </p>
       {library.loadFailed && (
         <p className="inline-notice">
-          Sin conexión: la copia solo incluye lo que aparece en esta sesión. Para recuperar una
-          copia, vuelve a conectar tu biblioteca.
+          {library.localDurable
+            ? "Biblioteca local: descarga o recupera tus preferencias en este navegador. No se modificarán los datos remotos. Conserva una copia privada antes de borrar los datos del navegador."
+            : "El navegador impide guardar localmente. Descarga una copia de lo visible; no se puede recuperar de forma duradera hasta que el navegador permita guardar."}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 py-2">
@@ -142,7 +143,7 @@ export function LibraryTransfer() {
             <button
               type="button"
               className="primary-button"
-              disabled={busy || library.loadFailed}
+              disabled={busy || (library.loadFailed && !library.localDurable)}
               onClick={() => void recover()}
             >
               {library.importing ? "Fusionando biblioteca…" : "Fusionar con mi biblioteca"}

@@ -17,11 +17,14 @@ function useSaved(mode: "favorites" | "history") {
   const knownIds =
     mode === "favorites" ? library.favorites : library.history.map((item) => item.id);
   const query = useQuery({
-    queryKey: ["saved-media", mode, library.loadFailed ? "session" : "cloud", [...knownIds].sort()],
-    queryFn: () =>
-      library.loadFailed
-        ? fetchTemporary({ data: { ids: knownIds.slice(0, 100) } })
-        : fetchSaved({ data: { token: library.token, mode } }),
+    queryKey: ["saved-media", mode, library.loadFailed ? "local" : "cloud", [...knownIds].sort()],
+    queryFn: async () => {
+      if (!library.loadFailed) return fetchSaved({ data: { token: library.token, mode } });
+      const chunks = Array.from({ length: Math.ceil(knownIds.length / 100) }, (_, i) =>
+        knownIds.slice(i * 100, i * 100 + 100),
+      );
+      return (await Promise.all(chunks.map((ids) => fetchTemporary({ data: { ids } })))).flat();
+    },
     enabled: library.ready && (library.loadFailed || Boolean(library.token)) && knownIds.length > 0,
   });
   const byId = new Map((query.data ?? []).map((item) => [item.id, item]));
@@ -64,8 +67,17 @@ function LibraryFrame({ kind, children }: { kind: "remote" | "watchlist"; childr
         </p>
       )}
       {library.loadFailed && (
-        <button className="filter-chip" onClick={library.retryLoad}>
+        <button
+          className="filter-chip"
+          onClick={library.retryLoad}
+          title="Consultar biblioteca remota sin borrar la local"
+        >
           Reintentar conexión
+        </button>
+      )}
+      {!library.loadFailed && library.localAvailable && (
+        <button className="filter-chip" onClick={library.openLocal}>
+          Volver a biblioteca de este dispositivo
         </button>
       )}
       {!library.ready ? (
@@ -181,9 +193,9 @@ export function RemoteLibrary() {
           <span>MI MANDO</span>
         </div>
         <p className="inline-notice">
-          El orden de favoritos se guarda en tu biblioteca. Descarga una copia de los grupos si
-          quieres recuperarlos al volver: los grupos se conservan solo mientras tengas Rumbo TV
-          abierto.
+          {library.loadFailed && library.localDurable
+            ? "Tus grupos y su orden se guardan en este navegador. Puedes descargar una copia para llevarlos a otro dispositivo."
+            : "El orden de favoritos se guarda en tu biblioteca. Los grupos se conservan abiertos durante esta sesión; descárgalos si quieres recuperarlos al volver."}
         </p>
         <div className="chip-scroll" aria-label="Elegir grupo">
           <button
