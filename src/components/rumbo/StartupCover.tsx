@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-export const RUMBO_COVER = "/rumbo-tv-portada.webp";
+export const RUMBO_COVER = "/rumbo-tv-portada.webp?v=3";
 export const RUMBO_OPENING_MS = 5000;
 export const RUMBO_COVER_LOAD_LIMIT_MS = 4000;
 
@@ -78,11 +78,11 @@ export function StartupCover({ children }: { children: ReactNode }) {
               ref={poster}
               src={RUMBO_COVER}
               alt="Rumbo TV"
-              width={1254}
-              height={1254}
+              width={1672}
+              height={941}
               fetchPriority="high"
               decoding="sync"
-              className="block h-full max-h-[100svh] w-full max-w-[1254px] object-contain"
+              className="block h-full max-h-[100svh] w-full max-w-full object-contain"
               onLoad={() => setArtwork("ready")}
               onError={() => setArtwork("failed")}
             />
